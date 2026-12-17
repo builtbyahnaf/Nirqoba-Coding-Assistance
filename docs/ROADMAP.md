@@ -31,5 +31,5 @@ This roadmap tracks the planned milestones for NCA. Only Milestone 0 is currentl
 
 ## Milestone 4: Packaging & Distribution (Planned)
 
-- [ ] Finalize package dependency/distribution strategy for NDA shared core
-- [ ] Verify cross-platform CLI execution and release packaging
+- [ ] Extract the shared analysis core into a standalone package so NCA does not depend on the `nirqoba-dev-assist` VS Code extension package
+- [ ] Verify cross-platform standalone CLI execution and release packaging

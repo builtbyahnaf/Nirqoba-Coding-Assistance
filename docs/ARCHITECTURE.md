@@ -23,7 +23,7 @@ Inspection of NDA's `src/index.js` (`src/core/analysisCore.js` + `src/workspace/
 
 ### Current Core Constraints & Limitations
 
-- NDA's `analysisCore.js` currently reports `LANGUAGE_VERSION: '0.996-prerelease'`, while `FOR_AGENTS/CODING_AGENTS.md` and `FOR_AGENTS/SYNTAX_GUIDELINES.md` document `1.0-stable`. NCA must not claim `1.0-stable` parity beyond what NDA's core actually implements.
+- NCA targets Nirqoba `1.0-stable` (per `FOR_AGENTS/CODING_AGENTS.md` and `FOR_AGENTS/SYNTAX_GUIDELINES.md`). However, NDA's `analysisCore.js` currently reports `LANGUAGE_VERSION: '0.996-prerelease'`. Until NDA's shared core is updated to `1.0-stable`, NCA must report the core's actual `languageVersion` and not claim `1.0-stable` parity beyond what the core implements.
 - Single-file `analyzeFile` does not resolve external module symbols without workspace indexing.
 - Full type-compatibility checking, definite-assignment (`NRQ3020`), CFG borrow-lifetime checking (`NRQ3033`), and target ABI byte-offset layout (`--emit=layout`) are deferred to the Nirqoba compiler.
 
@@ -32,7 +32,7 @@ Inspection of NDA's `src/index.js` (`src/core/analysisCore.js` + `src/workspace/
 To avoid copying NDA source files or committing machine-specific paths:
 
 1. **Local development (current milestone):** Reference the local NDA checkout privately in `LOCAL_CONTEXT.md` (git-ignored) and pass its entry point via the `NCA_NDA_CORE_PATH` environment variable (or local `npm link` when developing locally).
-2. **Future CLI milestones:** Integrate via a clean package resolver in NCA that resolves `nirqoba-dev-assist` (which already declares `"exports": { ".": "./src/index.js" }` in `package.json`) or a future extracted `@nirqoba/analysis-core` package, with explicit error reporting if the core cannot be resolved.
+2. **Future CLI & distribution milestones:** Keep NCA standalone rather than depending on the `nirqoba-dev-assist` VS Code extension package directly. Extract the shared analysis core into a standalone package consumed by both NDA and NCA, with explicit error reporting if the core cannot be resolved.
 
 ## 4. Planned NCA Layering (Future Milestones)
 

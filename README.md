@@ -128,4 +128,6 @@ Contributions are welcome once the core foundation is in place. Please read [CON
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT License for NCA software. See [LICENSE](LICENSE).
+
+Nirqoba brand assets in `FOR_AGENTS/logo/` are under copyright; no replication is permitted.

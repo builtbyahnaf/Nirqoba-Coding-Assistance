@@ -4,8 +4,9 @@
 
 - **Project Name:** NCA (Nirqoba Coding Assistance)
 - **Project Type:** Standalone command-line developer tool
-- **Language Ecosystem:** Nirqoba (`.nrqba`)
+- **Language Ecosystem:** Nirqoba (`.nrqba`, targeting `1.0-stable`)
 - **Primary Audience:** Coding agents, AI models, IDE/tool integrations, CI pipelines, and human developers
+- **Licensing:** MIT License for NCA software; Nirqoba brand assets (`FOR_AGENTS/logo/`) are under copyright (no replication).
 
 ## Ecosystem Boundaries
 
