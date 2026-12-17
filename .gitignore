@@ -1,0 +1,13 @@
+# Private local development context (never commit)
+LOCAL_CONTEXT.md
+
+# Node.js / package artifacts
+node_modules/
+npm-debug.log*
+*.log
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+.env

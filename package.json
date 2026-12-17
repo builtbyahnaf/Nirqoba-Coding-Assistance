@@ -1,0 +1,21 @@
+{
+  "name": "nirqoba-coding-assistance",
+  "version": "0.1.0",
+  "description": "Standalone, agent-first coding-assistance CLI for the Nirqoba programming language (.nrqba), powered by the NDA shared analysis core.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "nirqoba",
+    "nrqba",
+    "nca",
+    "cli",
+    "static-analysis",
+    "diagnostics",
+    "offline"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

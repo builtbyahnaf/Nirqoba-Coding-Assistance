@@ -1,0 +1,131 @@
+# NCA (Nirqoba Coding Assistance)
+
+**NCA (Nirqoba Coding Assistance)** is a standalone, agent-first coding-assistance CLI for the **Nirqoba** programming language (`.nrqba`).
+
+> **Status:** Early Foundation (Milestone 0). Documentation, architecture boundaries, and repository conventions are established. CLI commands are planned and not yet implemented.
+
+## Purpose and Motivation
+
+Coding agents, AI models, IDE integrations, and automated developer pipelines need deterministic, machine-readable language intelligence for `.nrqba` files and `Nirqoba.toml` projects. NCA exposes Nirqoba static analysis, diagnostics, workspace indexing, and safe fix metadata through a predictable command-line interface designed for programmatic consumption without excluding human developers.
+
+NCA is not a chatbot, an AI agent, or a replacement for the Nirqoba compiler. It is a deterministic CLI interface over Nirqoba language analysis.
+
+## Ecosystem Relationship
+
+| Component | Role |
+|---|---|
+| **Nirqoba** | The programming language and compiler (`nirqoba`). |
+| **NDA (Nirqoba Dev Assist)** | The VS Code extension for Nirqoba, which also hosts the pure-JavaScript **Shared Nirqoba Analysis Core** (`src/index.js`). |
+| **NCA (Nirqoba Coding Assistance)** | The standalone, agent-first CLI that consumes NDA's shared analysis core. |
+
+NCA and NDA are separate products that share the same underlying language-analysis engine rather than duplicating parsers or diagnostic rules.
+
+## Core Design Principles
+
+- **Machine-first, not machine-only:** Prioritize programmatic consumers (coding agents, tools, CI) while keeping terminal output readable for humans.
+- **Structured output:** Provide consistent JSON output with versioned schemas and predictable field semantics.
+- **Deterministic behavior:** Identical inputs and configurations produce consistent results.
+- **Clear execution contracts:** Well-defined commands, arguments, exit codes, errors, and stdout/stderr separation.
+- **Agent-friendly diagnostics:** Expose rule IDs, severities, source locations, explanations, and safe edit metadata.
+- **Context efficiency:** Avoid redundant output and verbose noise in programmatic modes.
+- **Safe automation:** Never silently apply destructive edits; keep file modifications explicit and controllable.
+- **Offline-first:** Zero network requirements for local analysis.
+
+## Architecture Overview
+
+NCA is built on Node.js (`>= 20.0.0`, CommonJS) with zero unnecessary runtime dependencies. It delegates all Nirqoba language analysis to NDA's pure-JavaScript **Shared Analysis Core** (`src/index.js`, currently `schemaVersion: 1`), which provides:
+
+- Single-file tokenization, structural parsing, and diagnostics (`analyzeFile`, `diagnoseSource`)
+- Semantic symbol and scope resolution (`analyzeSemantics`)
+- HMMM/CDMM memory and ownership analysis (`analyzeMemory`)
+- FFI, calling-convention, and `@repr(C)` analysis (`analyzeFfi`)
+- `Nirqoba.toml` workspace discovery and incremental cross-file analysis (`createWorkspaceAnalyzer`, `analyzeWorkspace`)
+- Deterministic quick-fix edit generation and rule metadata (`getFixesForDiagnostic`, `getRuleMetadata`, `RULE_REGISTRY`)
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and current core limitations.
+
+## Planned CLI Capabilities
+
+The following capabilities are **planned** for upcoming milestones and are **not yet implemented**:
+
+- Structured single-file analysis and diagnostics (`--format json`)
+- Workspace-level `Nirqoba.toml` analysis and dependency/visibility reporting
+- Rule metadata lookup and diagnostic explanation output
+- Explicit, opt-in quick-fix application with dry-run/preview support
+- Standardized exit codes for automation and CI pipelines
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the milestone plan.
+
+## Installation and Setup Status
+
+NCA is currently under development and has not been published to npm or packaged as a release binary.
+
+## Development Prerequisites
+
+- **Node.js** `>= 20.0.0`
+- **Git**
+- A local checkout of **Nirqoba Dev Assist (NDA)** for shared-core integration (configured privately in `LOCAL_CONTEXT.md`, which is git-ignored)
+
+## Development Instructions
+
+1. Clone this repository.
+2. Copy `LOCAL_CONTEXT.example.md` to `LOCAL_CONTEXT.md` and set your local NDA repository path.
+3. Read `AGENTS.md`, `docs/DEVELOPMENT.md`, and `FOR_AGENTS/CODING_AGENTS.md` before making changes.
+
+## Testing Instructions
+
+Run the foundation test suite using Node's built-in test runner:
+
+```powershell
+npm test
+```
+
+To also run the local NDA shared-core smoke test, set `NCA_NDA_CORE_PATH` to your local NDA `src/index.js` path before running `npm test`:
+
+```powershell
+$env:NCA_NDA_CORE_PATH = "path\to\Nirqoba Dev Assist\src\index.js"
+npm test
+```
+
+## Project Structure
+
+```text
+NCA/
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
+├── docs/
+│   ├── ARCHITECTURE.md       # System boundaries and NDA shared-core integration
+│   ├── DEVELOPMENT.md        # Local setup, testing, and Windows workflow
+│   ├── PROJECT_CONTEXT.md    # Identity, philosophy, and ecosystem context
+│   └── ROADMAP.md            # Planned milestones and current status
+├── FOR_AGENTS/               # Read-only Nirqoba language & brand references
+├── tests/
+│   └── foundation.test.js    # Offline foundation & optional NDA core smoke tests
+├── .gitignore
+├── AGENTS.md                 # Mandatory rules for coding agents and contributors
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE                   # MIT License
+├── LOCAL_CONTEXT.example.md  # Public template for private local configuration
+├── package.json
+└── README.md
+```
+
+## Documentation References
+
+- [AGENTS.md](AGENTS.md): Rules for coding agents and contributors
+- [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md): Ecosystem context and agent-first philosophy
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Architecture and NDA shared-core integration
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Development and testing guide
+- [docs/ROADMAP.md](docs/ROADMAP.md): Milestone roadmap
+- [CONTRIBUTING.md](CONTRIBUTING.md): Contribution guidelines
+- [CHANGELOG.md](CHANGELOG.md): Release and milestone history
+
+## Contributing
+
+Contributions are welcome once the core foundation is in place. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before opening an issue or pull request.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
