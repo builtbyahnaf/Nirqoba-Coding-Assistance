@@ -1,6 +1,6 @@
 # Roadmap: NCA (Nirqoba Coding Assistance)
 
-This roadmap tracks the planned milestones for NCA. Milestones 0 and 1 are complete; Milestones 2 through 4 are planned and not yet implemented.
+This roadmap tracks the planned milestones for NCA. Milestones 0, 1, and 2 are complete; Milestones 3 and 4 are planned and not yet implemented.
 
 ## Milestone 0: Foundation & Project Initialization (Complete)
 
@@ -19,13 +19,13 @@ This roadmap tracks the planned milestones for NCA. Milestones 0 and 1 are compl
 - [x] Add unit and failure-case tests for CLI contracts and exit codes
 - [x] Add `version`, `doctor`, and `help` commands, the CLI contract document, and spawned-process contract tests
 
-## Milestone 2: Workspace & `Nirqoba.toml` Analysis (Next)
+## Milestone 2: Workspace & `Nirqoba.toml` Analysis (Complete)
 
-- [ ] Expose NDA's `createWorkspaceAnalyzer` / `analyzeWorkspace` through CLI workspace commands
-- [ ] Support project-root discovery, module resolution diagnostics, and cross-file visibility reporting
-- [ ] Add multi-file fixture tests including Windows path normalization
+- [x] Expose NDA's `createWorkspaceAnalyzer` / `analyzeWorkspace` through CLI workspace commands
+- [x] Support project-root discovery, module resolution diagnostics, and cross-file visibility reporting
+- [x] Add multi-file fixture tests including Windows path normalization
 
-## Milestone 3: Rule Metadata & Safe Fix Automation (Planned)
+## Milestone 3: Rule Metadata & Safe Fix Automation (Next)
 
 - [ ] Expose `RULE_REGISTRY` metadata and diagnostic explanations via CLI
 - [ ] Add explicit, opt-in quick-fix application with `--dry-run` / diff preview and edit validation
