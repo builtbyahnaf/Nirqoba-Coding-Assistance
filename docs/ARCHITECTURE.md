@@ -31,10 +31,13 @@ Inspection of NDA's `src/index.js` (`src/core/analysisCore.js` + `src/workspace/
 
 To avoid copying NDA source files or committing machine-specific paths:
 
-1. **Local development (current milestone):** Reference the local NDA checkout privately in `LOCAL_CONTEXT.md` (git-ignored) and pass its entry point via the `NCA_NDA_CORE_PATH` environment variable (or local `npm link` when developing locally).
-2. **Future CLI & distribution milestones:** Keep NCA standalone rather than depending on the `nirqoba-dev-assist` VS Code extension package directly. Extract the shared analysis core into a standalone package consumed by both NDA and NCA, with explicit error reporting if the core cannot be resolved.
+1. **Local development:** Reference the local NDA checkout privately in `LOCAL_CONTEXT.md` (git-ignored) and pass its entry point via the `NCA_NDA_CORE_PATH` environment variable or `--core-path` option.
+2. **Build-time standalone packaging:** Extract the pure-JavaScript shared core from a supplied local NDA checkout into a standalone package during packaging, without committing NDA source into the NCA repository. The extractor follows only the core's relative `require` closure, rejects `vscode` and external runtime dependencies, regenerates deterministic package metadata, and records content hashes in `nca-core-manifest.json`. The standalone bundler vendors that extracted core under `vendor/analysis-core` and records every bundle file in `nca-bundle-manifest.json`.
+3. **Runtime resolution:** At runtime NCA resolves the shared core deterministically: `--core-path`, `NCA_NDA_CORE_PATH`, installed `@nirqoba/analysis-core` (legacy `nirqoba-analysis-core`), then the bundled vendor copy. Explicit paths never fall back to later candidates, and `doctor` reports which source was used (`option`, `env`, `package`, or `bundled`). Built standalone bundles therefore run offline with zero core environment configuration and no dependency on the `nirqoba-dev-assist` VS Code extension package.
 
-## 4. NCA Layering (Milestones 1, 2, and 3 Implemented)
+Packaging output goes only to git-ignored build directories (`dist/`, `/vendor/`). Existing output is never replaced without `--force`, and unsafe output locations (inside or containing source roots, or inside bundled runtime paths) are rejected. Release tarballs are deterministic ustar archives with fixed metadata and hashes. See [RELEASE.md](RELEASE.md) for the packaging contract.
+
+## 4. NCA Layering (Milestones 1, 2, 3, and 4 Implemented)
 
 NCA stays thin and modular around the shared core:
 
@@ -45,5 +48,6 @@ NCA stays thin and modular around the shared core:
 - **Rule metadata helpers (`src/core/rulesMetadata.js`):** Normalize core `RULE_REGISTRY` entries into fixed-field metadata objects, validate category and severity filters against the core's exposed values, filter and sort rule lists deterministically, and build stable unknown-rule errors without synthesizing metadata.
 - **Safe edit runner and fix planner (`src/fix/`):** Collects only fixes marked `safe` with validated edits, requests the core's `getFixAllAction` for multi-fix plans with a deterministic fallback, validates aggregate edits through `validateEdits`, applies changes through `applyEdits`, and produces deterministic unified diffs. Writes are explicit (`--apply` only) and use a safe UTF-8 file writer that reports structured `NCA_FILE_WRITE_FAILED` errors.
 - **Workspace layer (`src/workspace/`):** Resolves workspace roots with the shared core's `findProjectRoot`, runs `createWorkspaceAnalyzer` / `indexWorkspace` through the adapter, and builds deterministic reports covering manifest metadata, sorted files and imports, dependency graph edges, cross-file visibility, and diagnostics summaries. Display paths are normalized to forward slashes for Windows-safe output.
+- **Packaging layer (`src/packaging/`, `scripts/`):** A build-time module set (not CLI commands) that extracts the standalone shared core (`extractCore.js`), scans relative require graphs with dependency rejection (`requireGraph.js`), guards output locations and explicit overwrite (`output.js`), writes deterministic tarballs and reads archive entries (`archive.js`), bundles the CLI runtime with the vendored core (`bundle.js`), and verifies bundle manifests, hashes, and bundled doctor execution (`verify.js`). Shared script argument handling, help, JSON output, and exit codes live in `scripts/lib/scriptCli.js`; user-facing build entries are `scripts/pack-core.js`, `scripts/package-standalone.js`, and `scripts/verify-standalone.js`.
 
-The detailed command, exit-code, and JSON envelope contract lives in [CLI_CONTRACT.md](CLI_CONTRACT.md).
+The detailed command, exit-code, and JSON envelope contract lives in [CLI_CONTRACT.md](CLI_CONTRACT.md). The packaging and release workflow lives in [RELEASE.md](RELEASE.md).
