@@ -6,6 +6,18 @@ const { NcaError, UsageError, IoError, CoreError, normalizeError } = require('./
 const { createCoreAdapter, validateCoreSurface } = require('./core/adapter');
 const { resolveCorePath, CORE_ENV_VAR } = require('./core/resolve');
 const { parseRuleOverrides } = require('./core/rulesConfig');
+const {
+  FILTER_SEVERITIES,
+  normalizeRuleMetadata,
+  listRuleMetadata,
+  getRuleMetadata,
+  listRuleCategories,
+  normalizeSeverityFilter,
+  normalizeCategoryFilter,
+  validateCategoryFilter,
+  filterRuleMetadata,
+  createUnknownRuleError
+} = require('./core/rulesMetadata');
 const { buildSuccessEnvelope, buildErrorEnvelope, OUTPUT_SCHEMA_VERSION } = require('./format/envelope');
 const { runCli } = require('./cli/run');
 
@@ -27,6 +39,16 @@ module.exports = {
   resolveCorePath,
   CORE_ENV_VAR,
   parseRuleOverrides,
+  FILTER_SEVERITIES,
+  normalizeRuleMetadata,
+  listRuleMetadata,
+  getRuleMetadata,
+  listRuleCategories,
+  normalizeSeverityFilter,
+  normalizeCategoryFilter,
+  validateCategoryFilter,
+  filterRuleMetadata,
+  createUnknownRuleError,
   OUTPUT_SCHEMA_VERSION,
   buildSuccessEnvelope,
   buildErrorEnvelope,
