@@ -1,8 +1,8 @@
 # Roadmap: NCA (Nirqoba Coding Assistance)
 
-This roadmap tracks the planned milestones for NCA. Only Milestone 0 is currently complete; later milestones are planned and not yet implemented.
+This roadmap tracks the planned milestones for NCA. Milestones 0 and 1 are complete; Milestones 2 through 4 are planned and not yet implemented.
 
-## Milestone 0: Foundation & Project Initialization (Current)
+## Milestone 0: Foundation & Project Initialization (Complete)
 
 - [x] Establish project identity, agent-first design philosophy, and ecosystem boundaries
 - [x] Inspect NDA shared analysis core (`src/index.js`) and document integration strategy
@@ -11,14 +11,15 @@ This roadmap tracks the planned milestones for NCA. Only Milestone 0 is currentl
 - [x] Establish `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, and `docs/`
 - [x] Add minimal `package.json` and offline foundation tests (`tests/foundation.test.js`)
 
-## Milestone 1: CLI Core, Contract & Single-File Analysis (Planned)
+## Milestone 1: CLI Core, Contract & Single-File Analysis (Complete)
 
-- [ ] Define CLI entry point, argument parser, and standardized exit-code contract
-- [ ] Implement NDA shared-core adapter without hardcoding local paths
-- [ ] Implement single-file analysis and diagnostics command with deterministic `--format json` and human-readable output
-- [ ] Add unit and failure-case tests for CLI contracts and exit codes
+- [x] Define CLI entry point, argument parser, and standardized exit-code contract
+- [x] Implement NDA shared-core adapter without hardcoding local paths
+- [x] Implement single-file analysis and diagnostics command with deterministic `--format json` and human-readable output
+- [x] Add unit and failure-case tests for CLI contracts and exit codes
+- [x] Add `version`, `doctor`, and `help` commands, the CLI contract document, and spawned-process contract tests
 
-## Milestone 2: Workspace & `Nirqoba.toml` Analysis (Planned)
+## Milestone 2: Workspace & `Nirqoba.toml` Analysis (Next)
 
 - [ ] Expose NDA's `createWorkspaceAnalyzer` / `analyzeWorkspace` through CLI workspace commands
 - [ ] Support project-root discovery, module resolution diagnostics, and cross-file visibility reporting

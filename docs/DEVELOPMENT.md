@@ -20,20 +20,40 @@
    ```
    Never force-add `LOCAL_CONTEXT.md` or copy its paths into committed files.
 
+## Running the CLI Locally
+
+Run commands directly from the repository without installing:
+
+```powershell
+node bin/nca.js --help
+node bin/nca.js doctor --format json --pretty
+node bin/nca.js analyze src\main.nrqba --core-path "path\to\Nirqoba Dev Assist\src\index.js"
+```
+
+Offline tests use `tests/fixtures/mock-core.js` through `--core-path` or `NCA_NDA_CORE_PATH`, so no local NDA checkout is required to run the default suite.
+
 ## Running Tests
 
-Run the offline foundation test suite:
+Run the offline test suite (real-core tests skip when `NCA_NDA_CORE_PATH` is unset):
 
 ```powershell
 npm test
 ```
 
-To include the local NDA shared-core integration smoke test, set `NCA_NDA_CORE_PATH` in your PowerShell session:
+To include the local NDA shared-core integration tests (`tests/foundation.test.js` and `tests/nda-integration.test.js`), set `NCA_NDA_CORE_PATH` in your PowerShell session:
 
 ```powershell
 $env:NCA_NDA_CORE_PATH = "path\to\Nirqoba Dev Assist\src\index.js"
 npm test
 ```
+
+Run a focused test file while iterating:
+
+```powershell
+node --test tests/run-cli.test.js
+```
+
+Test layout: `tests/args.test.js`, `tests/global-options.test.js`, and `tests/help.test.js` cover parsing and help; `tests/exit-codes.test.js` and `tests/errors-io.test.js` cover the error and IO contract; `tests/core-resolve.test.js` and `tests/core-adapter.test.js` cover shared-core loading; `tests/rules-config.test.js` and `tests/format.test.js` cover overrides and output; `tests/analyze-command.test.js`, `tests/version-doctor.test.js`, `tests/run-cli.test.js`, `tests/cli-spawn.test.js`, and `tests/public-api.test.js` cover commands, routing, process behavior, and package metadata.
 
 ## Engineering Conventions
 

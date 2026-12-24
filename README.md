@@ -2,7 +2,7 @@
 
 **NCA (Nirqoba Coding Assistance)** is a standalone, agent-first coding-assistance CLI for the **Nirqoba** programming language (`.nrqba`).
 
-> **Status:** Early Foundation (Milestone 0). Documentation, architecture boundaries, and repository conventions are established. CLI commands are planned and not yet implemented.
+> **Status:** Milestone 1 complete. Single-file analysis, the CLI contract, and the `analyze`, `doctor`, `version`, and `help` commands are implemented. Workspace analysis, rule metadata lookup, safe fix automation, and standalone packaging are planned for upcoming milestones.
 
 ## Purpose and Motivation
 
@@ -44,21 +44,49 @@ NCA is built on Node.js (`>= 20.0.0`, CommonJS) with zero unnecessary runtime de
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and current core limitations.
 
-## Planned CLI Capabilities
+## CLI Capabilities
 
-The following capabilities are **planned** for upcoming milestones and are **not yet implemented**:
+Implemented in Milestone 1:
 
-- Structured single-file analysis and diagnostics (`--format json`)
+- Structured single-file analysis and diagnostics via `nca analyze <file> --format json`
+- Human-readable diagnostics with locations, source snippets, carets, and summaries
+- Rule severity overrides (`--rule CODE=SEVERITY`) and failure thresholds (`--fail-on`)
+- Environment and core health reporting via `nca doctor`
+- Tool metadata via `nca version` and root/command help via `nca help`
+- Standardized exit codes (`0` success, `1` diagnostics found, `2` usage, `3` IO, `4` core, `5` internal)
+- Deterministic versioned JSON envelopes with fixed key order
+
+Planned for upcoming milestones and **not yet implemented**:
+
 - Workspace-level `Nirqoba.toml` analysis and dependency/visibility reporting
 - Rule metadata lookup and diagnostic explanation output
 - Explicit, opt-in quick-fix application with dry-run/preview support
-- Standardized exit codes for automation and CI pipelines
+- Standalone shared-core extraction and release packaging
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the milestone plan.
+See [docs/CLI_CONTRACT.md](docs/CLI_CONTRACT.md) for the execution contract and [docs/ROADMAP.md](docs/ROADMAP.md) for the milestone plan.
+
+## Quick Start
+
+NCA runs directly from the repository with Node.js `>= 20.0.0`:
+
+```powershell
+node bin/nca.js --help
+node bin/nca.js doctor --format json --pretty
+node bin/nca.js analyze path\to\file.nrqba --format json --core-path path\to\Nirqoba Dev Assist\src\index.js
+node bin/nca.js analyze path\to\file.nrqba --fail-on warning --rule NDA_CONV_DEPRECATED_TYPE_ALIAS=error
+```
+
+Or set `NCA_NDA_CORE_PATH` once instead of passing `--core-path` on every command:
+
+```powershell
+$env:NCA_NDA_CORE_PATH = "path\to\Nirqoba Dev Assist\src\index.js"
+node bin/nca.js doctor
+node bin/nca.js analyze path\to\file.nrqba --format json
+```
 
 ## Installation and Setup Status
 
-NCA is currently under development and has not been published to npm or packaged as a release binary.
+NCA is currently under development and has not been published to npm or packaged as a release binary. Use `node bin/nca.js` from a local checkout.
 
 ## Development Prerequisites
 
@@ -91,17 +119,26 @@ npm test
 
 ```text
 NCA/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── PULL_REQUEST_TEMPLATE.md
+├── bin/nca.js                # Executable CLI entry point
 ├── docs/
 │   ├── ARCHITECTURE.md       # System boundaries and NDA shared-core integration
+│   ├── CLI_CONTRACT.md       # Stable exit codes, envelopes, options, and commands
 │   ├── DEVELOPMENT.md        # Local setup, testing, and Windows workflow
 │   ├── PROJECT_CONTEXT.md    # Identity, philosophy, and ecosystem context
 │   └── ROADMAP.md            # Planned milestones and current status
 ├── FOR_AGENTS/               # Read-only Nirqoba language & brand references
+├── src/
+│   ├── cli/                  # Router, argument parser, options, help, IO, errors
+│   ├── commands/             # analyze, doctor, and version commands
+│   ├── core/                 # Shared-core resolver, adapter, rule overrides
+│   ├── format/               # JSON serializer, envelopes, diagnostic text
+│   ├── io/                   # Safe UTF-8 file reading helpers
+│   ├── index.js              # Public CommonJS API
+│   └── version.js            # Tool metadata
 ├── tests/
-│   └── foundation.test.js    # Offline foundation & optional NDA core smoke tests
+│   ├── fixtures/mock-core.js # Offline shared-core test double
+│   ├── helpers/io.js         # In-memory IO helper
+│   └── *.test.js             # Offline contract and opt-in integration tests
 ├── .gitignore
 ├── AGENTS.md                 # Mandatory rules for coding agents and contributors
 ├── CHANGELOG.md
@@ -117,6 +154,7 @@ NCA/
 - [AGENTS.md](AGENTS.md): Rules for coding agents and contributors
 - [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md): Ecosystem context and agent-first philosophy
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Architecture and NDA shared-core integration
+- [docs/CLI_CONTRACT.md](docs/CLI_CONTRACT.md): CLI exit codes, JSON envelopes, options, and commands
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Development and testing guide
 - [docs/ROADMAP.md](docs/ROADMAP.md): Milestone roadmap
 - [CONTRIBUTING.md](CONTRIBUTING.md): Contribution guidelines
