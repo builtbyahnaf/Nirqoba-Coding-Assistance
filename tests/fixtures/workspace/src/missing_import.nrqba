@@ -1,0 +1,7 @@
+module missing_user;
+
+import "does_not_exist";
+
+public int function placeholder() {
+  return 0;
+}

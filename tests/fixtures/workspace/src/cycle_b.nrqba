@@ -1,0 +1,7 @@
+module cycle_b;
+
+import "cycle_a" as a;
+
+public int function from_b() {
+  return a.from_a();
+}
