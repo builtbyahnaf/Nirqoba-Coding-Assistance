@@ -34,15 +34,15 @@ To avoid copying NDA source files or committing machine-specific paths:
 1. **Local development (current milestone):** Reference the local NDA checkout privately in `LOCAL_CONTEXT.md` (git-ignored) and pass its entry point via the `NCA_NDA_CORE_PATH` environment variable (or local `npm link` when developing locally).
 2. **Future CLI & distribution milestones:** Keep NCA standalone rather than depending on the `nirqoba-dev-assist` VS Code extension package directly. Extract the shared analysis core into a standalone package consumed by both NDA and NCA, with explicit error reporting if the core cannot be resolved.
 
-## 4. NCA Layering (Milestone 1 Implemented)
+## 4. NCA Layering (Milestones 1 and 2 Implemented)
 
 NCA stays thin and modular around the shared core:
 
 - **CLI entry & command router (`bin/nca.js`, `src/cli/`):** Tokenizes arguments, parses options from explicit specs, renders help, routes commands, enforces stdout/stderr separation, and maps outcomes to stable exit codes.
 - **Core resolver & adapter (`src/core/`):** Resolves the shared core with deterministic precedence (`--core-path`, `NCA_NDA_CORE_PATH`, installed package, bundled vendor copy), validates its exported surface and schema version, and wraps calls with structured core errors. No local machine path is hardcoded.
-- **Commands (`src/commands/`):** `analyze` performs single-file analysis with rule overrides and `--fail-on`; `doctor` reports core resolution and capability health; `version` reports tool and runtime metadata.
-- **Output formatters (`src/format/`):** Emit versioned, fixed-order JSON envelopes for programmatic consumers and concise human-readable text for terminal users.
+- **Commands (`src/commands/`):** `analyze` performs single-file analysis with rule overrides and `--fail-on`; `workspace` performs workspace analysis with root discovery, module resolution, dependency graph, cross-file visibility reporting, and `--fail-on`; `doctor` reports core resolution and capability health; `version` reports tool and runtime metadata.
+- **Output formatters (`src/format/`):** Emit versioned, fixed-order JSON envelopes for programmatic consumers and concise human-readable text for terminal users, including grouped workspace diagnostics and dependency summaries.
 - **Safe edit runner (planned for Milestone 3):** Apply `applyEdits` / `validateEdits` only when explicitly requested, with dry-run and diff preview support.
-- **Workspace layer (planned for Milestone 2):** Expose `createWorkspaceAnalyzer` / `analyzeWorkspace`, `Nirqoba.toml` discovery, module resolution, and cross-file visibility reporting through a `workspace` command.
+- **Workspace layer (`src/workspace/`):** Resolves workspace roots with the shared core's `findProjectRoot`, runs `createWorkspaceAnalyzer` / `indexWorkspace` through the adapter, and builds deterministic reports covering manifest metadata, sorted files and imports, dependency graph edges, cross-file visibility, and diagnostics summaries. Display paths are normalized to forward slashes for Windows-safe output.
 
 The detailed command, exit-code, and JSON envelope contract lives in [CLI_CONTRACT.md](CLI_CONTRACT.md).
