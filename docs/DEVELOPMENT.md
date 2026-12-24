@@ -29,6 +29,8 @@ node bin/nca.js --help
 node bin/nca.js doctor --format json --pretty
 node bin/nca.js analyze src\main.nrqba --core-path "path\to\Nirqoba Dev Assist\src\index.js"
 node bin/nca.js workspace . --format json --pretty --core-path "path\to\Nirqoba Dev Assist\src\index.js"
+node bin/nca.js rules list --format json --pretty --core-path "path\to\Nirqoba Dev Assist\src\index.js"
+node bin/nca.js fix src\main.nrqba --dry-run --core-path "path\to\Nirqoba Dev Assist\src\index.js"
 ```
 
 Offline tests use `tests/fixtures/mock-core.js` through `--core-path` or `NCA_NDA_CORE_PATH`, so no local NDA checkout is required to run the default suite.
@@ -41,7 +43,7 @@ Run the offline test suite (real-core tests skip when `NCA_NDA_CORE_PATH` is uns
 npm test
 ```
 
-To include the local NDA shared-core integration tests (`tests/foundation.test.js` and `tests/nda-integration.test.js`, which cover single-file analysis and workspace analysis against the real core), set `NCA_NDA_CORE_PATH` in your PowerShell session:
+To include the local NDA shared-core integration tests (`tests/foundation.test.js` and `tests/nda-integration.test.js`, which cover `doctor`, single-file analysis, workspace analysis, rule metadata and filtering, and fix preview, filtering, apply, Fix-All, and register-order paths against the real core), set `NCA_NDA_CORE_PATH` in your PowerShell session:
 
 ```powershell
 $env:NCA_NDA_CORE_PATH = "path\to\Nirqoba Dev Assist\src\index.js"
@@ -54,7 +56,7 @@ Run a focused test file while iterating:
 node --test tests/run-cli.test.js
 ```
 
-Test layout: `tests/args.test.js`, `tests/global-options.test.js`, and `tests/help.test.js` cover parsing and help; `tests/exit-codes.test.js` and `tests/errors-io.test.js` cover the error and IO contract; `tests/core-resolve.test.js` and `tests/core-adapter.test.js` cover shared-core loading; `tests/rules-config.test.js` and `tests/format.test.js` cover overrides and output; `tests/analyze-command.test.js`, `tests/version-doctor.test.js`, `tests/run-cli.test.js`, `tests/cli-spawn.test.js`, and `tests/public-api.test.js` cover commands, routing, process behavior, and package metadata. Workspace tests: `tests/workspace-paths.test.js`, `tests/io-inspect-path.test.js`, and `tests/workspace-root.test.js` cover path normalization and root resolution; `tests/workspace-report.test.js`, `tests/workspace-run.test.js`, and `tests/workspace-text.test.js` cover report shaping, runner failures and disposal, and text formatting; `tests/workspace-command*.test.js` and `tests/workspace-spawn*.test.js` cover the workspace command, routing, help, errors, and spawned-process behavior using the multi-file fixture under `tests/fixtures/workspace/`.
+Test layout: `tests/args.test.js`, `tests/global-options.test.js`, and `tests/help.test.js` cover parsing and help; `tests/exit-codes.test.js` and `tests/errors-io.test.js` cover the error and IO contract; `tests/core-resolve.test.js` and `tests/core-adapter.test.js` cover shared-core loading; `tests/rules-config.test.js` and `tests/format.test.js` cover overrides and output; `tests/analyze-command.test.js`, `tests/version-doctor.test.js`, `tests/run-cli.test.js`, `tests/cli-spawn.test.js`, and `tests/public-api.test.js` cover commands, routing, process behavior, and package metadata. Workspace tests: `tests/workspace-paths.test.js`, `tests/io-inspect-path.test.js`, and `tests/workspace-root.test.js` cover path normalization and root resolution; `tests/workspace-report.test.js`, `tests/workspace-run.test.js`, and `tests/workspace-text.test.js` cover report shaping, runner failures and disposal, and text formatting; `tests/workspace-command*.test.js` and `tests/workspace-spawn*.test.js` cover the workspace command, routing, help, errors, and spawned-process behavior using the multi-file fixture under `tests/fixtures/workspace/`. Rule tests: `tests/rules-metadata.test.js`, `tests/rules-command.test.js`, `tests/rules-command-errors.test.js`, `tests/rules-cli.test.js`, `tests/rules-text.test.js`, and `tests/rules-spawn.test.js` cover metadata normalization, filtering, command validation, payloads, routing, text output, and spawned behavior. Fix tests: `tests/fix-diff.test.js`, `tests/fix-plan.test.js`, `tests/fix-plan-errors.test.js`, `tests/core-adapter-fixes.test.js`, `tests/io-write-file.test.js`, `tests/fix-command.test.js`, `tests/fix-command-errors.test.js`, `tests/fix-cli.test.js`, `tests/fix-apply-filters.test.js`, `tests/fix-line-endings.test.js`, `tests/fix-unfixable-command.test.js`, `tests/fix-text.test.js`, and `tests/fix-spawn.test.js` cover deterministic diffs, safe fix selection, core edit validation and application, file write failures, option conflicts, code-filtered applies, CRLF and missing final newline handling, text states, and spawned-process behavior.
 
 ## Engineering Conventions
 
