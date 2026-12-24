@@ -4,6 +4,24 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 
 ## [Unreleased]
 
+### Added (Milestone 4: Packaging & Distribution)
+
+- Added build-time packaging modules under `src/packaging/` with structured `NCA_PACKAGE_*` errors, shared path and hashing utilities, and require-graph tracing that follows only relative core dependencies, rejects `vscode` imports, external runtime dependencies, missing targets, and paths outside the core package root.
+- Added output safety helpers that refuse unsafe output locations (inside or containing source roots, or inside bundled runtime paths), reject non-directory outputs, and replace existing non-empty output directories only when `overwrite` or `--force` is explicitly enabled.
+- Added standalone shared-core extraction (`createStandaloneCorePackage`) with deterministic regenerated `package.json`, optional entry shim, copied source license, and a sorted `nca-core-manifest.json` recording file paths, byte lengths, and SHA-256 hashes.
+- Added deterministic ustar `.tar.gz` archive writing and entry listing (`archive.js`) with sorted entries, fixed mtime/uid/gid and gzip headers, safe path and length validation, `0755` mode for shebang files and `0644` for other files, and a directory tarball writer using the `package/` prefix by default.
+- Added standalone CLI bundling (`createStandaloneBundle`) that copies runtime entries from `package.json` `files`, rejects runtime dependencies and `optionalDependencies`, requires `bin/nca.js`, vendors the extracted core under `vendor/analysis-core`, generates deterministic bundle `package.json` metadata, and writes a sorted SHA-256 `nca-bundle-manifest.json`.
+- Added bundle verification (`verifyStandaloneBundle`) that validates manifest schema and metadata, exact file sets and hashes, runtime dependency absence, core manifest consistency, and core entry presence, plus `runStandaloneDoctor` to execute the bundled CLI `doctor --format json` with `NCA_NDA_CORE_PATH` and `NODE_PATH` removed and require `core.source === "bundled"`.
+- Added the shared packaging script runner (`scripts/lib/scriptCli.js`) with deterministic long-option parsing, help handling, core path option or environment resolution, structured JSON success and error output, and exit codes `0` success, `1` packaging failure, and `2` usage error.
+- Added `scripts/pack-core.js`, `scripts/package-standalone.js`, and `scripts/verify-standalone.js`, plus npm scripts `pack:core`, `pack:standalone`, and `verify:standalone`, with configurable output directories, optional deterministic tarballs, `--json`, and explicit `--force` overwrite protection.
+- Added offline tests for packaging errors and utilities, require-graph traversal and dependency rejection, output safety and overwrite protection, core extraction, deterministic archives, standalone bundling, bundle verification, packaging scripts, and a standalone bundled CLI spawn test covering `doctor` and `analyze` with the vendored mock core and no core environment overrides.
+- Added opt-in real NDA packaging integration tests that derive the NDA package root from `NCA_NDA_CORE_PATH`, extract the real core closure, verify no `vscode` requires and rule registry parity, build and verify a real standalone bundle, run its bundled `doctor` offline, and inspect release tarball contents.
+- Added `.github/workflows/ci.yml` running the offline suite on Ubuntu and Windows with Node.js 20 and 22, plus a mock-core `doctor` smoke check.
+- Added `docs/RELEASE.md` covering packaging rationale, commands, bundle layout, deterministic tarballs, safety rules, verification, real-core packaging tests, packaging error codes, and the release checklist.
+- Updated `.gitignore` to ignore `dist/` and `/vendor/`, included `vendor` in package `files`, and updated README, architecture, development, roadmap, and CLI contract documentation.
+- Bumped package version to `0.2.4` and `0.3.0` during Milestone 4.
+- **Milestone 4 complete:** delivered standalone shared-core extraction, deterministic standalone bundles and release tarballs, bundle verification and bundled doctor checks, packaging scripts, cross-platform offline CLI and packaging tests, opt-in real NDA packaging integration coverage, CI, and release documentation.
+
 ### Added (Milestone 3: Rule Metadata & Safe Fix Automation)
 
 - Added shared-core rule metadata helpers that normalize `RULE_REGISTRY` entries into fixed-field metadata objects, validate category and severity filters against the core's exposed values, filter and sort rule lists deterministically, and build stable unknown-rule errors without synthesizing metadata.
