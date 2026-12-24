@@ -10,6 +10,7 @@ const { runCli } = require('../src/cli/run');
 const { createMemoryIO } = require('./helpers/io');
 
 const NDA_CORE_PATH = process.env.NCA_NDA_CORE_PATH;
+const WORKSPACE_FIXTURE = path.join(__dirname, 'fixtures', 'workspace');
 const HAS_REAL_CORE = typeof NDA_CORE_PATH === 'string'
   && NDA_CORE_PATH.length > 0
   && fs.existsSync(NDA_CORE_PATH);
@@ -82,4 +83,43 @@ test('analyze runs against the real NDA shared analysis core', { skip: skipReaso
   const neverEnvelope = JSON.parse(never.mem.outText());
   assert.equal(neverEnvelope.ok, true);
   assert.equal(neverEnvelope.data.failOn, 'never');
+});
+
+test('workspace analyzes the fixture against the real NDA shared analysis core', { skip: skipReason }, () => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const { result, mem } = runWithEnv(['workspace', WORKSPACE_FIXTURE, '--format', 'json'], process.cwd());
+  assert.equal(result.exitCode, 1, mem.outText() + mem.errText());
+  assert.equal(mem.errText(), '');
+  const envelope = JSON.parse(mem.outText());
+  assert.equal(envelope.command, 'workspace');
+  assert.equal(envelope.ok, false);
+  assert.equal(envelope.exitCode, 1);
+  assert.equal(envelope.error, null);
+  assert.equal(envelope.core.languageVersion, core.LANGUAGE_VERSION);
+  assert.equal(envelope.core.schemaVersion, core.SCHEMA_VERSION);
+
+  const data = envelope.data;
+  assert.equal(data.root, WORKSPACE_FIXTURE);
+  assert.equal(data.displayRoot, 'tests/fixtures/workspace');
+  assert.equal(data.projectRootFound, true);
+  assert.equal(data.manifest.found, true);
+  assert.equal(data.manifest.valid, true);
+  assert.equal(data.manifest.path, 'Nirqoba.toml');
+  assert.equal(data.manifest.package.name, 'fixture_workspace');
+  assert.equal(data.summary.fileCount, 6);
+  assert.equal(data.summary.moduleCount, 6);
+  assert.equal(data.summary.diagnostics.error, 4);
+  assert.equal(data.files.length, 6);
+  assert.deepEqual(data.graph.edges, [
+    { from: 'src/cycle_a.nrqba', to: 'src/cycle_b.nrqba' },
+    { from: 'src/cycle_b.nrqba', to: 'src/cycle_a.nrqba' },
+    { from: 'src/main.nrqba', to: 'src/math.nrqba' },
+    { from: 'src/main.nrqba', to: 'src/util.nrqba' }
+  ]);
+  assert.deepEqual(data.visibility.diagnostics.map((diag) => diag.code), [
+    'NDA_WS_PRIVATE_ACCESS',
+    'NDA_WS_UNRESOLVED_IMPORT_MEMBER'
+  ]);
+  assert.equal(data.files.some((file) => file.diagnostics.some((diag) => diag.code === 'NDA_WS_CYCLIC_IMPORT')), true);
+  assert.equal(data.files.some((file) => file.diagnostics.some((diag) => diag.code === 'NDA_WS_MISSING_MODULE')), true);
 });
