@@ -167,3 +167,100 @@ test('workspace discovers the project root from a file on the real core', { skip
   assert.equal(envelope.data.files.length, 6);
   assert.equal(envelope.data.failing, false);
 });
+
+test('rules list reports the real NDA core rule registry metadata', { skip: skipReason }, () => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const registry = core.RULE_REGISTRY;
+  const expectedCodes = Object.keys(registry).sort();
+  const expectedCategories = Array.from(new Set(
+    Object.values(registry)
+      .map((rule) => rule.category)
+      .filter((category) => typeof category === 'string' && category.length > 0)
+      .map((category) => category.toLowerCase())
+  )).sort();
+
+  const { result, mem } = runWithEnv(['rules', 'list', '--format', 'json'], process.cwd());
+  assert.equal(result.exitCode, 0, mem.outText() + mem.errText());
+  assert.equal(mem.errText(), '');
+  const envelope = JSON.parse(mem.outText());
+  assert.equal(envelope.command, 'rules');
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.error, null);
+  assert.equal(envelope.core.languageVersion, core.LANGUAGE_VERSION);
+  assert.equal(envelope.core.schemaVersion, core.SCHEMA_VERSION);
+
+  const data = envelope.data;
+  assert.deepEqual(Object.keys(data), ['subcommand', 'filters', 'totalRules', 'count', 'categories', 'rules']);
+  assert.equal(data.subcommand, 'list');
+  assert.deepEqual(data.filters, { category: null, severity: null });
+  assert.equal(data.totalRules, expectedCodes.length);
+  assert.equal(data.totalRules > 0, true);
+  assert.equal(data.count, expectedCodes.length);
+  assert.deepEqual(data.categories, expectedCategories);
+  assert.deepEqual(data.rules.map((rule) => rule.code), expectedCodes);
+
+  for (const rule of data.rules) {
+    const source = registry[rule.code];
+    assert.deepEqual(Object.keys(rule), [
+      'code', 'defaultSeverity', 'category', 'nirqobaVersion',
+      'title', 'description', 'rationale', 'example', 'suggestion'
+    ]);
+    for (const field of Object.keys(rule)) {
+      const expected = typeof source[field] === 'string' ? source[field] : null;
+      assert.equal(rule[field], expected, `${rule.code}.${field}`);
+    }
+  }
+});
+
+test('rules show and filters read real NDA core metadata including null optional fields', { skip: skipReason }, () => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const alias = core.getRuleMetadata('NDA_CONV_DEPRECATED_TYPE_ALIAS');
+  const emptyFile = core.getRuleMetadata('NDA_DIAG_EMPTY_FILE');
+  assert.equal(Boolean(alias), true);
+  assert.equal(Boolean(emptyFile), true);
+  assert.equal(typeof emptyFile.example, 'undefined');
+
+  const showAlias = runWithEnv(['rules', 'show', 'NDA_CONV_DEPRECATED_TYPE_ALIAS', '--format', 'json'], process.cwd());
+  assert.equal(showAlias.result.exitCode, 0, showAlias.mem.outText() + showAlias.mem.errText());
+  assert.equal(showAlias.mem.errText(), '');
+  const aliasEnvelope = JSON.parse(showAlias.mem.outText());
+  assert.equal(aliasEnvelope.command, 'rules');
+  assert.equal(aliasEnvelope.data.subcommand, 'show');
+  assert.equal(aliasEnvelope.data.rule.code, 'NDA_CONV_DEPRECATED_TYPE_ALIAS');
+  assert.equal(aliasEnvelope.data.rule.defaultSeverity, alias.defaultSeverity);
+  assert.equal(aliasEnvelope.data.rule.category, alias.category);
+  assert.equal(aliasEnvelope.data.rule.title, alias.title);
+
+  const showEmpty = runWithEnv(['rules', 'show', 'NDA_DIAG_EMPTY_FILE', '--format', 'json'], process.cwd());
+  assert.equal(showEmpty.result.exitCode, 0, showEmpty.mem.outText() + showEmpty.mem.errText());
+  const emptyEnvelope = JSON.parse(showEmpty.mem.outText());
+  assert.equal(emptyEnvelope.data.rule.code, 'NDA_DIAG_EMPTY_FILE');
+  assert.equal(emptyEnvelope.data.rule.example, null);
+  assert.equal(emptyEnvelope.data.rule.rationale, emptyFile.rationale);
+
+  const filtered = runWithEnv([
+    'rules', 'list',
+    '--category', 'convention',
+    '--severity', 'warn',
+    '--format', 'json'
+  ], process.cwd());
+  assert.equal(filtered.result.exitCode, 0, filtered.mem.outText() + filtered.mem.errText());
+  const filteredEnvelope = JSON.parse(filtered.mem.outText());
+  const expectedCodes = Object.values(core.RULE_REGISTRY)
+    .filter((rule) => String(rule.category || '').toLowerCase() === 'convention' && rule.defaultSeverity === 'warning')
+    .map((rule) => rule.code)
+    .sort();
+  assert.deepEqual(filteredEnvelope.data.filters, { category: 'convention', severity: 'warning' });
+  assert.deepEqual(filteredEnvelope.data.rules.map((rule) => rule.code), expectedCodes);
+  assert.equal(filteredEnvelope.data.totalRules, Object.keys(core.RULE_REGISTRY).length);
+  assert.equal(filteredEnvelope.data.count, expectedCodes.length);
+
+  const unknown = runWithEnv(['rules', 'show', 'NDA_WS_NOT_A_REAL_RULE', '--format', 'json'], process.cwd());
+  assert.equal(unknown.result.exitCode, 2);
+  assert.equal(unknown.mem.errText(), '');
+  const unknownEnvelope = JSON.parse(unknown.mem.outText());
+  assert.equal(unknownEnvelope.ok, false);
+  assert.equal(unknownEnvelope.error.code, 'NCA_UNKNOWN_RULE');
+  assert.equal(unknownEnvelope.error.kind, 'usage');
+  assert.equal(unknownEnvelope.data, null);
+});
