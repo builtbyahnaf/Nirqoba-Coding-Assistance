@@ -6,6 +6,10 @@ node_modules/
 npm-debug.log*
 *.log
 
+# Packaging build output (generated from a local shared core; never commit)
+dist/
+/vendor/
+
 # OS / editor artifacts
 .DS_Store
 Thumbs.db
