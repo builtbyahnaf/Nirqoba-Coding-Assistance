@@ -1,0 +1,11 @@
+module main;
+
+import "math" as m;
+import "util" as u;
+
+public int function run() {
+  let int value = m.add(1, 2);
+  let int hidden = u.secret;
+  let int missing = m.missing_fn();
+  return value + hidden + missing;
+}

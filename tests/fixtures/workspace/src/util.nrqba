@@ -1,0 +1,9 @@
+module util;
+
+private int function secret() {
+  return 42;
+}
+
+public int function public_value() {
+  return 7;
+}
