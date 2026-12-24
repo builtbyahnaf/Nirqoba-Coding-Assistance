@@ -108,6 +108,37 @@ JSON `data` fields: `file` (`path`, `displayPath`), `target`, `ruleOverrides`, `
 
 Text output prints the file path, formatted diagnostics with one-based line and column numbers and caret underlines, and a summary line.
 
+### `workspace`
+
+```text
+nca workspace [path] [--rule CODE=SEVERITY]... [--target <id>] [--fail-on <severity>]
+```
+
+Analyzes a Nirqoba workspace. The optional `[path]` may be a `.nrqba` file or a directory and defaults to the current directory. The workspace root is discovered with the shared core project-root lookup (`Nirqoba.toml`), falling back to the supplied directory or the containing directory of a supplied file when no manifest exists. Missing paths and unsupported path kinds fail with IO error exit code `3` before the shared core is resolved.
+
+- `--rule <CODE=SEVERITY>`: Repeatable rule severity override applied through the shared core, including workspace diagnostic codes such as `NDA_WS_PRIVATE_ACCESS`. Unknown rule codes are usage errors.
+- `--target <id>`: Forwarded to the shared analysis core workspace analyzer.
+- `--fail-on <severity>`: Exit `1` when any manifest or file diagnostic meets or exceeds the threshold. Accepted values: `error` (default), `warning`, `information`, `hint`, `never`.
+
+All module resolution, cross-file visibility, cyclic import, missing module, and manifest findings come from the shared analysis core. NCA only normalizes paths, applies rule overrides, and shapes the report.
+
+JSON `data` fields:
+
+- `root`: Absolute workspace root path.
+- `displayRoot`: Workspace root relative to the current directory using forward slashes, or `.` when the root is the current directory.
+- `projectRootFound`: Whether `Nirqoba.toml` project-root discovery succeeded.
+- `manifest`: `{ found, path, valid, package, bin, dependencies, dependencyPaths, diagnostics }`. `path` is `Nirqoba.toml` when found and `null` otherwise; `valid` is `null` when no manifest exists.
+- `target`: Forwarded target identifier or `null`.
+- `ruleOverrides`: Sorted applied rule overrides.
+- `failOn`: Normalized failure threshold.
+- `failing`: Whether diagnostics met the `--fail-on` threshold.
+- `summary`: `{ fileCount, moduleCount, manifestDiagnosticCount, filesWithDiagnostics, diagnostics }`, where `diagnostics` uses the same severity counts as `analyze`.
+- `files`: Sorted array of `{ path, moduleName, exports, imports, dependencies, dependents, diagnostics }`. `exports` entries are `{ name, kind, visibility }`; `imports` entries are `{ target, localAlias, status, targetPath, range }`; `dependencies` and `dependents` are sorted display paths.
+- `graph`: `{ nodes: [{ path, moduleName }], edges: [{ from, to }] }` sorted by display path.
+- `visibility`: `{ modules: [{ path, moduleName, exports }], diagnostics }` filtered to cross-file visibility codes `NDA_WS_PRIVATE_ACCESS` and `NDA_WS_UNRESOLVED_IMPORT_MEMBER`.
+
+All report paths are relative to the workspace root using forward slashes, sorted with locale-independent case-insensitive ordering, and deterministic across runs. Text output prints the workspace, manifest status, diagnostics grouped by file, dependency edges, and counts summary; `--quiet` suppresses headers, dependency edges, and summaries while retaining diagnostics.
+
 ### `doctor`
 
 ```text
