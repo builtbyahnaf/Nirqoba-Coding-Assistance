@@ -297,6 +297,32 @@ class CoreAdapter {
   createWorkspaceAnalyzer(options = {}) {
     return this.core.createWorkspaceAnalyzer(options);
   }
+
+  /**
+   * @param {string} rootDir
+   * @param {object} [options]
+   * @returns {object}
+   */
+  analyzeWorkspace(rootDir, options = {}) {
+    let result;
+    try {
+      result = this.core.analyzeWorkspace(rootDir, options || {});
+    } catch (error) {
+      if (error instanceof CoreError) throw error;
+      throw new CoreError(`Shared analysis core analyzeWorkspace failed: ${error.message}`, {
+        code: 'NCA_CORE_ANALYSIS_FAILED',
+        details: { cause: error && typeof error.message === 'string' ? error.message : String(error) },
+        cause: error
+      });
+    }
+    if (!result || typeof result !== 'object' || !result.files || typeof result.files !== 'object') {
+      throw new CoreError('Shared analysis core analyzeWorkspace returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'object with files map' }
+      });
+    }
+    return result;
+  }
 }
 
 /**
