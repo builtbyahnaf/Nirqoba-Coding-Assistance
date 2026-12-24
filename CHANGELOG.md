@@ -13,6 +13,7 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 - Added the `workspace` command with optional file or directory input, `--rule`, `--target`, and `--fail-on` support, fixed-order JSON envelopes, and human-readable text output.
 - Added a multi-file workspace fixture and offline tests for paths, path inspection, root discovery, reports, runner errors and disposal, text formatting, command contracts, and spawned-process behavior, including Windows path normalization.
 - Added opt-in real NDA workspace integration tests and updated the CLI contract, README, roadmap, architecture, and development docs.
+- Bumped package version to `0.1.7` during Milestone 2.
 
 ### Added (Milestone 1: CLI Core, Contract & Single-File Analysis)
 
