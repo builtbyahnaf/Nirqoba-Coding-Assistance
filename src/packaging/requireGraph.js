@@ -4,7 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { builtinModules, isBuiltin } = require('node:module');
 
+const { PackagingError } = require('./errors');
+const { compareText, isPathWithin, toPosixPath } = require('./util');
+
 const BUILTIN_SET = new Set(builtinModules);
+const SCANNED_EXTENSIONS = new Set(['.js', '.cjs', '.mjs']);
 
 function isIdentifierStart(ch) {
   return /[A-Za-z_$]/.test(ch);
@@ -229,8 +233,127 @@ function resolveRelativeModule(fromFile, specifier) {
   return null;
 }
 
+function readModuleSource(filePath) {
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    throw new PackagingError(`Failed to read shared core module at ${filePath}: ${error.message}`, {
+      code: 'NCA_PACKAGE_READ_FAILED',
+      details: {
+        path: filePath,
+        osCode: error && typeof error.code === 'string' ? error.code : null
+      },
+      cause: error
+    });
+  }
+}
+
+/**
+ * Collects the full relative dependency closure reachable from a JavaScript
+ * entry point. Builtin modules are skipped, relative JavaScript and JSON files
+ * are included, and bare external dependencies are rejected so extracted
+ * packages stay dependency-free.
+ *
+ * @param {string} entryPath
+ * @param {{ rootDir?: string | null }} [options]
+ * @returns {{
+ *   entryPath: string,
+ *   files: Array<string>,
+ *   edges: Array<{ from: string, to: string, specifier: string }>
+ * }}
+ */
+function collectRequireGraph(entryPath, options = {}) {
+  if (typeof entryPath !== 'string' || entryPath.trim().length === 0) {
+    throw new TypeError('collectRequireGraph(entryPath): entryPath must be a non-empty string');
+  }
+  const rootDir = typeof options.rootDir === 'string' && options.rootDir.length > 0
+    ? path.resolve(options.rootDir)
+    : null;
+  const resolvedEntry = path.resolve(entryPath);
+  const entryStats = statOrNull(resolvedEntry);
+  if (!entryStats || !entryStats.isFile()) {
+    throw new PackagingError(`Shared core entry point was not found: ${resolvedEntry}`, {
+      code: 'NCA_PACKAGE_ENTRY_NOT_FOUND',
+      details: { entryPath: resolvedEntry }
+    });
+  }
+
+  const visited = new Set([resolvedEntry]);
+  const queue = [resolvedEntry];
+  const edges = [];
+  let cursor = 0;
+  while (cursor < queue.length) {
+    const fromFile = queue[cursor];
+    cursor += 1;
+    const extension = path.extname(fromFile).toLowerCase();
+    if (!SCANNED_EXTENSIONS.has(extension)) continue;
+    const source = readModuleSource(fromFile);
+    for (const specifier of extractRequireSpecifiers(source)) {
+      const kind = classifySpecifier(specifier);
+      if (kind === 'builtin') continue;
+      if (kind === 'external') {
+        throw new PackagingError(
+          `Shared core dependency '${specifier}' in ${fromFile} is not supported in a standalone package.`,
+          {
+            code: 'NCA_PACKAGE_UNSUPPORTED_DEPENDENCY',
+            details: {
+              file: fromFile,
+              specifier
+            }
+          }
+        );
+      }
+      const resolved = resolveRelativeModule(fromFile, specifier);
+      if (!resolved) {
+        throw new PackagingError(
+          `Required module '${specifier}' imported from ${fromFile} was not found.`,
+          {
+            code: 'NCA_PACKAGE_DEPENDENCY_NOT_FOUND',
+            details: {
+              file: fromFile,
+              specifier
+            }
+          }
+        );
+      }
+      if (rootDir && !isPathWithin(rootDir, resolved)) {
+        throw new PackagingError(
+          `Required module '${specifier}' imported from ${fromFile} resolves outside the core package root.`,
+          {
+            code: 'NCA_PACKAGE_DEPENDENCY_OUTSIDE_ROOT',
+            details: {
+              file: fromFile,
+              specifier,
+              resolved,
+              rootDir
+            }
+          }
+        );
+      }
+      edges.push({ from: fromFile, to: resolved, specifier });
+      if (!visited.has(resolved)) {
+        visited.add(resolved);
+        queue.push(resolved);
+      }
+    }
+  }
+
+  const files = Array.from(visited).sort((left, right) => compareText(toPosixPath(left), toPosixPath(right)));
+  edges.sort((left, right) => {
+    return compareText(toPosixPath(left.from), toPosixPath(right.from))
+      || compareText(toPosixPath(left.to), toPosixPath(right.to))
+      || compareText(left.specifier, right.specifier);
+  });
+  return {
+    entryPath: resolvedEntry,
+    files,
+    edges
+  };
+}
+
 module.exports = {
   extractRequireSpecifiers,
   classifySpecifier,
-  resolveRelativeModule
+  resolveRelativeModule,
+  collectRequireGraph
 };
