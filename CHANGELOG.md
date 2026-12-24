@@ -4,6 +4,16 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 
 ## [Unreleased]
 
+### Added (Milestone 2: Workspace & `Nirqoba.toml` Analysis)
+
+- Added deterministic workspace path helpers (`src/workspace/paths.js`) and `inspectPath` for structured file, directory, missing-path, and unreadable-path handling.
+- Added workspace root discovery through the shared core project-root lookup with directory and file fallbacks, plus portable forward-slash display paths.
+- Added a deterministic workspace report builder and runner that shape shared core workspace analyzer output into manifest metadata, sorted files, imports, exports, dependency and dependent maps, graph edges, cross-file visibility, and diagnostics summaries.
+- Added `CoreAdapter.analyzeWorkspace` with result shape validation and error wrapping.
+- Added the `workspace` command with optional file or directory input, `--rule`, `--target`, and `--fail-on` support, fixed-order JSON envelopes, and human-readable text output.
+- Added a multi-file workspace fixture and offline tests for paths, path inspection, root discovery, reports, runner errors and disposal, text formatting, command contracts, and spawned-process behavior, including Windows path normalization.
+- Added opt-in real NDA workspace integration tests and updated the CLI contract, README, roadmap, architecture, and development docs.
+
 ### Added (Milestone 1: CLI Core, Contract & Single-File Analysis)
 
 - Added tool metadata, standardized exit codes, structured CLI error classes, and an injectable IO facade.
