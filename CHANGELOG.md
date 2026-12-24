@@ -12,7 +12,8 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 - Added the `analyze` command with `--fail-on`, `--rule`, and `--target` support, plus safe UTF-8 file IO helpers.
 - Added the `version` and `doctor` commands, the command registry, the top-level `runCli` router, the `bin/nca.js` executable, and package `bin`/`main`/`exports` metadata.
 - Added router, spawned-process, public API, and opt-in real NDA core integration tests.
-- Bumped package version to `0.1.3` while building the CLI core.
+- Added the CLI execution contract (`docs/CLI_CONTRACT.md`) and updated README, roadmap, architecture, and development docs for Milestone 1.
+- Bumped package version to `0.1.3` and then `0.1.4` during Milestone 1.
 
 ### Added (Milestone 0: Foundation & Project Initialization)
 
