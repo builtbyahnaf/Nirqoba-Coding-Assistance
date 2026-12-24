@@ -1,0 +1,137 @@
+# CLI Contract: NCA (Nirqoba Coding Assistance)
+
+This document defines the stable execution contract for the `nca` command line interface. It is the reference for coding agents, CI systems, and human contributors when consuming NCA output or exit codes.
+
+## 1. Invocation
+
+```text
+nca <command> [options]
+```
+
+Running `nca` with no arguments is a usage error. Running `nca --help`, `nca -h`, or `nca help` prints root help and exits `0`. Running `nca --version`, `nca -V`, or `nca version` prints version information and exits `0`.
+
+## 2. Exit Codes
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0` | `OK` | Command completed with no failing diagnostics and no errors. |
+| `1` | `DIAGNOSTICS_FOUND` | Analysis completed and at least one diagnostic met or exceeded the `--fail-on` threshold. |
+| `2` | `USAGE_ERROR` | Missing or unknown command, unknown option, missing option value, invalid option value, invalid argument count, or unknown rule code. |
+| `3` | `IO_ERROR` | A file or directory could not be read or accessed, or a requested path is not a file. |
+| `4` | `CORE_ERROR` | The shared analysis core could not be resolved, loaded, validated, or invoked successfully. Also returned by `doctor` when the environment is unhealthy. |
+| `5` | `INTERNAL_ERROR` | Unexpected internal failure not covered by the kinds above. |
+
+Diagnostic exit code `1` is not an error envelope. It is a successful analysis with `ok: false`, `exitCode: 1`, `error: null`, and a populated `data` object.
+
+## 3. Streams
+
+- Normal command output, help text, and JSON output go to stdout.
+- In `--format text` (default), expected errors go to stderr as `Error [CODE]: message` lines, with optional `Hint:` and `Tried:` lines. Stdout stays empty for errors.
+- In `--format json`, expected errors are emitted as a complete JSON error envelope on stdout and stderr stays empty.
+- `--pretty` affects JSON only. `--no-color` disables ANSI colors in text output. `--quiet` suppresses non-essential text output such as file headers, summaries, and "No diagnostics." messages.
+
+## 4. JSON Output Envelope
+
+Every JSON response uses `schemaVersion: 1` and a fixed top-level key order:
+
+```json
+{
+  "schemaVersion": 1,
+  "tool": { "name": "nca", "displayName": "NCA (Nirqoba Coding Assistance)", "version": "0.1.2" },
+  "command": "analyze",
+  "ok": false,
+  "exitCode": 1,
+  "core": { "schemaVersion": 1, "languageVersion": "0.996-prerelease", "packageVersion": "0.1.0" },
+  "error": null,
+  "data": {}
+}
+```
+
+Field semantics:
+
+- `schemaVersion`: Output envelope schema version. Always `1` for this contract.
+- `tool`: Tool name, display name, and package version.
+- `command`: Command name, or `null` when no command was recognized.
+- `ok`: Boolean equal to `exitCode === 0`.
+- `exitCode`: The process exit code the CLI will return.
+- `core`: Shared core metadata `{ schemaVersion, languageVersion, packageVersion }`, or `null` when the core was not resolved or not needed.
+- `error`: `null` on success and diagnostic-only failures, otherwise `{ code, kind, message, details }`.
+- `data`: Command payload; `null` in error envelopes.
+
+Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
+
+JSON text always ends with a newline. Identical inputs, flags, and core behavior must produce identical output.
+
+## 5. Global Options
+
+These options are accepted by every command.
+
+| Option | Type | Description |
+|---|---|---|
+| `-h`, `--help` | boolean | Print command help and exit `0` without executing the command. |
+| `-V`, `--version` | boolean | Print version information and exit `0`. |
+| `-f`, `--format <json\|text>` | string | Output format. Default is `text`. |
+| `--pretty` | boolean | Pretty-print JSON with two-space indentation. |
+| `--color` | boolean | Enable ANSI colors in text output. Default is enabled in text mode. |
+| `--no-color` | boolean | Disable ANSI colors in text output. |
+| `-q`, `--quiet` | boolean | Suppress non-essential text output. |
+| `--core-path <path>` | string | Explicit path to the shared analysis core entry point. |
+
+## 6. Shared Core Resolution
+
+The shared analysis core is resolved deterministically in this order:
+
+1. `--core-path <path>` option.
+2. `NCA_NDA_CORE_PATH` environment variable.
+3. Installed `@nirqoba/analysis-core` package (legacy fallback name: `nirqoba-analysis-core`).
+4. Bundled `vendor/analysis-core/index.js` or `vendor/analysis-core/src/index.js`.
+
+A supplied file path is used directly. A supplied directory is probed for `index.js`, `src/index.js`, then `src/core/analysisCore.js`. If an explicit path or the environment variable is set but not resolvable, NCA fails with `NCA_CORE_NOT_FOUND` and does not fall back to later candidates.
+
+The loaded module must expose `SCHEMA_VERSION === 1`, string `LANGUAGE_VERSION` and `PACKAGE_VERSION`, `Severity`, `RULE_REGISTRY`, and the required analysis, rule, fix, hover, manifest, and workspace functions. NCA never duplicates language analysis engines; all language diagnostics come from the shared core.
+
+## 7. Commands
+
+### `analyze`
+
+```text
+nca analyze <file> [--rule CODE=SEVERITY]... [--target <id>] [--fail-on <severity>]
+```
+
+Analyzes a single `.nrqba` file. Exactly one `<file>` positional is required.
+
+- `--rule <CODE=SEVERITY>`: Repeatable rule severity override. Accepted values are `error`, `warning`, `information`, `hint`, `off`, and aliases such as `warn`, `info`, `none`, and `ignore`. Unknown rule codes are usage errors. The last duplicate override wins, and output keys are sorted deterministically.
+- `--target <id>`: Forwarded to the shared analysis core.
+- `--fail-on <severity>`: Exit `1` when any diagnostic meets or exceeds the threshold. Accepted values: `error` (default), `warning`, `information`, `hint`, `never`. `never` disables diagnostic failures.
+
+JSON `data` fields: `file` (`path`, `displayPath`), `target`, `ruleOverrides`, `failOn`, `failing`, `summary` (`total`, `error`, `warning`, `information`, `hint`), and `analysis` (the shared core result).
+
+Text output prints the file path, formatted diagnostics with one-based line and column numbers and caret underlines, and a summary line.
+
+### `doctor`
+
+```text
+nca doctor
+```
+
+Checks Node.js `>= 20.0.0`, resolves and validates the shared analysis core, and reports capabilities. JSON `data` includes `healthy`, `tool`, `runtime`, `core` (`resolved`, `entryPath`, `source`, `metadata`, `capabilities`, `error`), and `checks`. Returns exit `0` when healthy and exit `4` when unhealthy. `doctor` still reports structured data when unhealthy.
+
+### `version`
+
+```text
+nca version
+```
+
+Prints tool and runtime metadata without resolving the shared analysis core. JSON `data` includes `tool` and `runtime` (`node`, `platform`, `arch`).
+
+### `help`
+
+```text
+nca help [command]
+```
+
+Prints root help or command-specific help.
+
+## 8. Testing Contract
+
+Offline contract tests use `tests/fixtures/mock-core.js`, an independent mock implementing the public core surface with deterministic marker diagnostics and fixes. Real NDA core integration tests run only when `NCA_NDA_CORE_PATH` is set to a readable core entry point and are skipped otherwise.
