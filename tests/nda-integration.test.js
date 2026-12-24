@@ -153,3 +153,17 @@ test('workspace applies rule overrides and fail-on thresholds on the real core',
   assert.equal(envelope.data.visibility.diagnostics[0].code, 'NDA_WS_PRIVATE_ACCESS');
   assert.equal(envelope.data.visibility.diagnostics[0].severity, 'warning');
 });
+
+test('workspace discovers the project root from a file on the real core', { skip: skipReason }, () => {
+  const mainFile = path.join(WORKSPACE_FIXTURE, 'src', 'main.nrqba');
+  const { result, mem } = runWithEnv(['workspace', mainFile, '--fail-on', 'never', '--format', 'json'], process.cwd());
+  assert.equal(result.exitCode, 0, mem.outText() + mem.errText());
+  assert.equal(mem.errText(), '');
+  const envelope = JSON.parse(mem.outText());
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.data.projectRootFound, true);
+  assert.equal(envelope.data.root, WORKSPACE_FIXTURE);
+  assert.equal(envelope.data.manifest.found, true);
+  assert.equal(envelope.data.files.length, 6);
+  assert.equal(envelope.data.failing, false);
+});
