@@ -4,6 +4,18 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 
 ## [Unreleased]
 
+### Added (Milestone 3: Rule Metadata & Safe Fix Automation)
+
+- Added shared-core rule metadata helpers that normalize `RULE_REGISTRY` entries into fixed-field metadata objects, validate category and severity filters against the core's exposed values, filter and sort rule lists deterministically, and build stable unknown-rule errors without synthesizing metadata.
+- Added the `rules` command with `list` (category and severity filters) and `show <code>` subcommands, fixed-order JSON payloads, aligned text output, and usage error codes (`NCA_MISSING_SUBCOMMAND`, `NCA_UNKNOWN_SUBCOMMAND`, `NCA_UNEXPECTED_OPTION`).
+- Extended the core adapter with fix lookup, edit validation, edit application, and rule metadata helpers, plus the `NCA_CORE_FIX_FAILED` error code for wrapped core fix failures.
+- Added safe fix planning (`src/fix/plan.js`) that selects only fixes marked `safe` with validated edits, requests `getFixAllAction` for multi-fix plans with a deterministic fallback, and validates aggregate edits through `validateEdits` and `applyEdits`.
+- Added deterministic unified diff generation (`src/fix/diff.js`) with three context lines, CRLF-free display lines, and missing-final-newline markers, plus a safe UTF-8 file writer that reports `NCA_FILE_WRITE_FAILED` without modifying the original file.
+- Added the `fix` command with default preview, opt-in `--apply`, `--dry-run`, `--code`, `--rule`, and `--target` options, diff and text output, and the `NCA_CONFLICTING_OPTIONS` usage error.
+- Added offline tests for rule metadata, commands, text, routing, spawned behavior, fix diffs, safe plans, core edit validation and application, file write failures, option conflicts, code-filtered applies, CRLF and missing final newline handling, unfixable diagnostics, and text states.
+- Added opt-in real NDA core integration tests for rule metadata and filtering, fix preview, code-filtered apply, Fix-All, and register-order fixes.
+- Exported rule metadata, fix planning, and diff helpers from the public CommonJS API and updated the CLI contract, README, roadmap, architecture, and development docs.
+
 ### Added (Milestone 2: Workspace & `Nirqoba.toml` Analysis)
 
 - Added deterministic workspace path helpers (`src/workspace/paths.js`) and `inspectPath` for structured file, directory, missing-path, and unreadable-path handling.
