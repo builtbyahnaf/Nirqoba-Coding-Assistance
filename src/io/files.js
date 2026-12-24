@@ -63,6 +63,41 @@ function readTextFile(absolutePath, options = {}) {
 }
 
 /**
+ * Inspects a path and returns whether it is a file or directory. Missing paths
+ * and filesystem access failures are converted into structured IoError values.
+ *
+ * @param {string} absolutePath
+ * @param {{ displayPath?: string | null }} [options]
+ * @returns {{ path: string, displayPath: string, isFile: boolean, isDirectory: boolean }}
+ */
+function inspectPath(absolutePath, options = {}) {
+  const displayPath = options.displayPath || absolutePath;
+  let stats;
+  try {
+    stats = fs.statSync(absolutePath);
+  } catch (error) {
+    if (error && error.code === 'ENOENT') {
+      throw new IoError(`Path not found: ${displayPath}`, {
+        code: 'NCA_PATH_NOT_FOUND',
+        details: { path: displayPath, osCode: 'ENOENT' },
+        cause: error
+      });
+    }
+    throw new IoError(`Unable to access path: ${displayPath} (${error.code || 'error'})`, {
+      code: 'NCA_PATH_ACCESS_FAILED',
+      details: { path: displayPath, osCode: error && error.code ? error.code : null },
+      cause: error
+    });
+  }
+  return {
+    path: absolutePath,
+    displayPath,
+    isFile: stats.isFile(),
+    isDirectory: stats.isDirectory()
+  };
+}
+
+/**
  * Checks whether a path exists as a regular file.
  *
  * @param {string} targetPath
@@ -93,6 +128,7 @@ function isDirectory(targetPath) {
 module.exports = {
   resolveUserPath,
   readTextFile,
+  inspectPath,
   isRegularFile,
   isDirectory
 };
