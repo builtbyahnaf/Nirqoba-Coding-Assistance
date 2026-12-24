@@ -63,6 +63,36 @@ function readTextFile(absolutePath, options = {}) {
 }
 
 /**
+ * Writes UTF-8 text to a file, converting filesystem failures into structured
+ * IoError instances. Callers are responsible for deciding when writing is safe.
+ *
+ * @param {string} absolutePath
+ * @param {string} content
+ * @param {{ displayPath?: string | null }} [options]
+ * @returns {{ path: string, displayPath: string, bytesWritten: number }}
+ */
+function writeTextFile(absolutePath, content, options = {}) {
+  if (typeof content !== 'string') {
+    throw new TypeError('writeTextFile(absolutePath, content): content must be a string');
+  }
+  const displayPath = options.displayPath || absolutePath;
+  try {
+    fs.writeFileSync(absolutePath, content, 'utf8');
+  } catch (error) {
+    throw new IoError(`Unable to write file: ${displayPath} (${error.code || 'error'})`, {
+      code: 'NCA_FILE_WRITE_FAILED',
+      details: { path: displayPath, osCode: error && error.code ? error.code : null },
+      cause: error
+    });
+  }
+  return {
+    path: absolutePath,
+    displayPath,
+    bytesWritten: Buffer.byteLength(content, 'utf8')
+  };
+}
+
+/**
  * Inspects a path and returns whether it is a file or directory. Missing paths
  * and filesystem access failures are converted into structured IoError values.
  *
@@ -128,6 +158,7 @@ function isDirectory(targetPath) {
 module.exports = {
   resolveUserPath,
   readTextFile,
+  writeTextFile,
   inspectPath,
   isRegularFile,
   isDirectory
