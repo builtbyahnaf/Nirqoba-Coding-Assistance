@@ -2,7 +2,7 @@
 
 **NCA (Nirqoba Coding Assistance)** is a standalone, agent-first coding-assistance CLI for the **Nirqoba** programming language (`.nrqba`).
 
-> **Status:** Milestone 2 complete. Single-file analysis, workspace analysis, the CLI contract, and the `analyze`, `workspace`, `doctor`, `version`, and `help` commands are implemented. Rule metadata lookup, safe fix automation, and standalone packaging are planned for upcoming milestones.
+> **Status:** Milestone 3 complete. Single-file analysis, workspace analysis, rule metadata lookup, safe fix automation, the CLI contract, and the `analyze`, `workspace`, `rules`, `fix`, `doctor`, `version`, and `help` commands are implemented. Standalone shared-core extraction and release packaging are planned for Milestone 4.
 
 ## Purpose and Motivation
 
@@ -46,12 +46,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and current core li
 
 ## CLI Capabilities
 
-Implemented in Milestones 1 and 2:
+Implemented in Milestones 1, 2, and 3:
 
 - Structured single-file analysis and diagnostics via `nca analyze <file> --format json`
 - Human-readable diagnostics with locations, source snippets, carets, and summaries
 - Rule severity overrides (`--rule CODE=SEVERITY`) and failure thresholds (`--fail-on`)
 - Workspace analysis via `nca workspace [path]`, including `Nirqoba.toml` discovery, module resolution, dependency graph, cross-file visibility, and manifest diagnostics
+- Rule metadata lookup via `nca rules list` (category and severity filters) and `nca rules show <code>`, read directly from the shared core rule registry
+- Safe fix preview and opt-in application via `nca fix <file>`, with deterministic unified diff output, core-validated edits, `--dry-run`, `--apply`, `--code`, and rule overrides
 - Environment and core health reporting via `nca doctor`
 - Tool metadata via `nca version` and root/command help via `nca help`
 - Standardized exit codes (`0` success, `1` diagnostics found, `2` usage, `3` IO, `4` core, `5` internal)
@@ -59,8 +61,6 @@ Implemented in Milestones 1 and 2:
 
 Planned for upcoming milestones and **not yet implemented**:
 
-- Rule metadata lookup and diagnostic explanation output
-- Explicit, opt-in quick-fix application with dry-run/preview support
 - Standalone shared-core extraction and release packaging
 
 See [docs/CLI_CONTRACT.md](docs/CLI_CONTRACT.md) for the execution contract and [docs/ROADMAP.md](docs/ROADMAP.md) for the milestone plan.
