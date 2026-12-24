@@ -16,9 +16,9 @@ Running `nca` with no arguments is a usage error. Running `nca --help`, `nca -h`
 |---|---|---|
 | `0` | `OK` | Command completed with no failing diagnostics and no errors. |
 | `1` | `DIAGNOSTICS_FOUND` | Analysis completed and at least one diagnostic met or exceeded the `--fail-on` threshold. |
-| `2` | `USAGE_ERROR` | Missing or unknown command, unknown option, missing option value, invalid option value, invalid argument count, or unknown rule code. |
-| `3` | `IO_ERROR` | A file or directory could not be read or accessed, or a requested path is missing or is not a file or directory. |
-| `4` | `CORE_ERROR` | The shared analysis core could not be resolved, loaded, validated, or invoked successfully. Also returned by `doctor` when the environment is unhealthy. |
+| `2` | `USAGE_ERROR` | Missing or unknown command, missing or unknown subcommand, unknown option, conflicting options, missing option value, invalid option value, invalid argument count, or unknown rule code. |
+| `3` | `IO_ERROR` | A file or directory could not be read, written, or accessed, or a requested path is missing or is not a file or directory. |
+| `4` | `CORE_ERROR` | The shared analysis core could not be resolved, loaded, validated, or invoked successfully, including fix planning or edit application failures. Also returned by `doctor` when the environment is unhealthy. |
 | `5` | `INTERNAL_ERROR` | Unexpected internal failure not covered by the kinds above. |
 
 Diagnostic exit code `1` is not an error envelope. It is a successful analysis with `ok: false`, `exitCode: 1`, `error: null`, and a populated `data` object.
@@ -58,7 +58,7 @@ Field semantics:
 - `error`: `null` on success and diagnostic-only failures, otherwise `{ code, kind, message, details }`.
 - `data`: Command payload; `null` in error envelopes.
 
-Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_MISSING_SUBCOMMAND`, `NCA_UNKNOWN_SUBCOMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_UNEXPECTED_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_PATH_NOT_FOUND`, `NCA_PATH_ACCESS_FAILED`, `NCA_UNSUPPORTED_PATH`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
+Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_MISSING_SUBCOMMAND`, `NCA_UNKNOWN_SUBCOMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_UNEXPECTED_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_CONFLICTING_OPTIONS`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_FILE_WRITE_FAILED`, `NCA_PATH_NOT_FOUND`, `NCA_PATH_ACCESS_FAILED`, `NCA_UNSUPPORTED_PATH`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, `NCA_CORE_FIX_FAILED`, and `NCA_INTERNAL_ERROR`.
 
 JSON text always ends with a newline. Identical inputs, flags, and core behavior must produce identical output.
 
@@ -178,6 +178,45 @@ Shows normalized metadata for one rule code. Missing or blank codes fail with `N
 JSON `data` fields: `subcommand` (`"show"`) and `rule` (the same fixed-field metadata object used by `rules list`).
 
 Text output prints the rule code heading, labeled metadata fields, and a two-space-indented multi-line example when present. Missing optional fields are omitted. `--quiet` omits the code heading.
+
+### `fix`
+
+```text
+nca fix <file> [--dry-run] [--apply] [--code <CODE>]... [--rule CODE=SEVERITY]... [--target <id>]
+```
+
+Analyzes one `.nrqba` file, plans safe fixes from the shared analysis core, and emits a deterministic preview diff by default. Exactly one `<file>` positional is required. Missing files fail with `NCA_MISSING_ARGUMENT` (`details: { command: "fix", argument: "<file>" }`); extra arguments fail with `NCA_UNEXPECTED_ARGUMENT`.
+
+Options:
+
+- `--apply`: Write the planned safe fixes to the file. Without this flag, `fix` only previews.
+- `--dry-run`: Preview without writing. Combining `--apply` with `--dry-run` fails with `NCA_CONFLICTING_OPTIONS` (`details: { options: ["--apply", "--dry-run"] }`) before file IO or core resolution.
+- `--code <CODE>`: Repeatable filter that restricts fix planning to diagnostics with the given rule code. Unknown codes fail with `NCA_UNKNOWN_RULE`. Values are normalized, deduplicated, and sorted in `codeFilters`.
+- `--rule <CODE=SEVERITY>`: Repeatable rule severity override applied through the shared core, using the same validation as `analyze`.
+- `--target <id>`: Forwarded to the shared core when analyzing the file.
+
+Execution order is deterministic: argument and conflict validation, read the UTF-8 file, resolve the shared core, validate `--rule` and `--code` against the core registry, analyze the file, filter diagnostics, plan safe fixes, validate edits through the core, apply edits through the core, build the diff, and write only when `--apply` is set and the text changed. `fix` exits `0` when a preview or apply completes, even if diagnostics remain or no safe fixes exist. File write failures fail with `NCA_FILE_WRITE_FAILED` (IO error, exit code `3`, `details: { path, osCode }`) and leave the original file unchanged.
+
+Only fixes reported with `safe: true` and non-empty edits are eligible. NCA uses the first safe fix for each selected diagnostic. When two or more safe fixes are eligible, the shared core's `getFixAllAction` is requested for the selected diagnostics; when it returns a safe action with edits, its title, kind, and edits are used, otherwise NCA falls back to title `Apply N safe fixes` and kind `source.fixAll`. With one safe fix, the fix title and kind are used, falling back to `Apply safe fix` and `quickfix`. Aggregate edits are always validated by the shared core `validateEdits`. Invalid validation results, missing `sortedEdits`, malformed edit positions, or failed edit application fail with `NCA_CORE_INVALID_RESULT`; thrown core fix adapter calls fail with `NCA_CORE_FIX_FAILED`.
+
+JSON `data` fields use fixed order:
+
+- `file`: `{ path, displayPath }`. `path` is absolute; `displayPath` is relative to the current directory with forward slashes.
+- `target`: Forwarded target identifier or `null`.
+- `ruleOverrides`: Sorted applied rule overrides.
+- `mode`: `preview` or `apply`.
+- `dryRun`: Boolean.
+- `codeFilters`: Normalized, deduplicated, sorted code filters.
+- `summary`: Severity counts of selected diagnostics `{ total, error, warning, information, hint }`.
+- `selectedDiagnosticCount`: Number of diagnostics selected after `--code` filtering.
+- `fixableDiagnosticCount`: Number of selected diagnostics with a safe fix.
+- `fixes`: Array of `{ diagnosticCode, severity, message, title, kind, isPreferred, safe, editCount }` in diagnostic order.
+- `plan`: `{ available, title, kind, fixCount, edits }`. Edits are validated and sorted, each `{ range: { start: { line, column, offset }, end: { line, column, offset } }, newText }`. When no safe fixes exist, the plan is `{ available: false, title: null, kind: null, fixCount: 0, edits: [] }`.
+- `diff`: Deterministic unified diff with `--- a/<displayPath>` and `+++ b/<displayPath>` headers, three context lines, CRLF-free display lines, and `\ No newline at end of file` markers when applicable. Empty string when the file is unchanged.
+- `changed`: Whether applying the plan changes the source text.
+- `applied`: `true` only when `--apply` wrote the file.
+
+Text output prints `File:`, `Mode:` (`preview`, `preview (dry run)`, or `apply`), a selected and fixable diagnostic count, fix rows, a plan line, the diff, and a status footer. Preview footers report `Preview only. Run with --apply to write changes.`, `No changes to preview.`, or `No safe fixes available.`. Apply footers report `Applied N safe fix(es) to <displayPath>.` or `No changes written.`. `--quiet` prints only the diff, or nothing when there is no diff.
 
 ### `doctor`
 
