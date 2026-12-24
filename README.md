@@ -3,6 +3,7 @@
 **NCA (Nirqoba Coding Assistance)** is a standalone, agent-first coding-assistance CLI for the **Nirqoba** programming language (`.nrqba`).
 
 > **Status:** Milestone 4 complete. Single-file analysis, workspace analysis, rule metadata lookup, safe fix automation, the CLI contract, and the `analyze`, `workspace`, `rules`, `fix`, `doctor`, `version`, and `help` commands are implemented. Standalone shared-core extraction, deterministic standalone bundles and release tarballs, bundle verification, and packaging scripts are implemented.
+> I really wish, oneday, Nirqoba would become so successful that this cli app will become deprecated. :)
 
 ## Purpose and Motivation
 
