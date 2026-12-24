@@ -187,6 +187,48 @@ test('formatFixText reports applied changes and unchanged results', () => {
   );
 });
 
+test('formatFixText reports no-change preview and apply states for available plans', () => {
+  const unchanged = previewData({
+    fixes: [previewData().fixes[0]],
+    plan: {
+      available: true,
+      title: "Replace 'bad_var' with 'good_var'",
+      kind: 'quickfix',
+      fixCount: 1,
+      edits: [{}]
+    },
+    selectedDiagnosticCount: 1,
+    fixableDiagnosticCount: 1,
+    diff: '',
+    changed: false,
+    applied: false
+  });
+
+  assert.equal(formatFixText(unchanged, { color: false }), [
+    'File: src/main.nrqba',
+    'Mode: preview',
+    'Diagnostics: 1 selected, 1 fixable',
+    'Fixes:',
+    "  NDA_TEST_BAD_VAR (error) Replace 'bad_var' with 'good_var' [quickfix, 1 edit]",
+    "Plan: Replace 'bad_var' with 'good_var' (quickfix, 1 fix, 1 edit)",
+    'No changes to preview.',
+    ''
+  ].join('\n'));
+
+  assert.equal(formatFixText({ ...unchanged, mode: 'apply' }, { color: false }), [
+    'File: src/main.nrqba',
+    'Mode: apply',
+    'Diagnostics: 1 selected, 1 fixable',
+    'Fixes:',
+    "  NDA_TEST_BAD_VAR (error) Replace 'bad_var' with 'good_var' [quickfix, 1 edit]",
+    "Plan: Replace 'bad_var' with 'good_var' (quickfix, 1 fix, 1 edit)",
+    'No changes written.',
+    ''
+  ].join('\n'));
+
+  assert.equal(formatFixText(unchanged, { color: false, quiet: true }), '');
+});
+
 test('formatFixText colors severities and diff lines', () => {
   const colored = formatFixText(previewData(), { color: true });
   assert.match(colored, /\u001b\[31merror\u001b\[0m/);
