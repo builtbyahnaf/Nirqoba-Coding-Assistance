@@ -102,18 +102,27 @@ function collectApplicableFixes(adapter, diagnostics, source) {
  * @param {object} edit
  * @returns {object}
  */
+function isValidPosition(position) {
+  return Boolean(position)
+    && typeof position === 'object'
+    && Number.isInteger(position.line) && position.line >= 0
+    && Number.isInteger(position.column) && position.column >= 0
+    && Number.isInteger(position.offset) && position.offset >= 0;
+}
+
 function cloneValidatedEdit(edit) {
   if (
     !edit
     || typeof edit !== 'object'
     || !edit.range
-    || !edit.range.start
-    || !edit.range.end
+    || typeof edit.range !== 'object'
+    || !isValidPosition(edit.range.start)
+    || !isValidPosition(edit.range.end)
     || typeof edit.newText !== 'string'
   ) {
     throw new CoreError('Shared analysis core validateEdits returned a malformed edit.', {
       code: 'NCA_CORE_INVALID_RESULT',
-      details: { expected: 'edit objects with range and newText' }
+      details: { expected: 'edit objects with integer range positions and newText' }
     });
   }
   return {
