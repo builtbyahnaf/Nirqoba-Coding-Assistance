@@ -17,7 +17,7 @@ Running `nca` with no arguments is a usage error. Running `nca --help`, `nca -h`
 | `0` | `OK` | Command completed with no failing diagnostics and no errors. |
 | `1` | `DIAGNOSTICS_FOUND` | Analysis completed and at least one diagnostic met or exceeded the `--fail-on` threshold. |
 | `2` | `USAGE_ERROR` | Missing or unknown command, unknown option, missing option value, invalid option value, invalid argument count, or unknown rule code. |
-| `3` | `IO_ERROR` | A file or directory could not be read or accessed, or a requested path is not a file. |
+| `3` | `IO_ERROR` | A file or directory could not be read or accessed, or a requested path is missing or is not a file or directory. |
 | `4` | `CORE_ERROR` | The shared analysis core could not be resolved, loaded, validated, or invoked successfully. Also returned by `doctor` when the environment is unhealthy. |
 | `5` | `INTERNAL_ERROR` | Unexpected internal failure not covered by the kinds above. |
 
@@ -58,7 +58,7 @@ Field semantics:
 - `error`: `null` on success and diagnostic-only failures, otherwise `{ code, kind, message, details }`.
 - `data`: Command payload; `null` in error envelopes.
 
-Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
+Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_PATH_NOT_FOUND`, `NCA_PATH_ACCESS_FAILED`, `NCA_UNSUPPORTED_PATH`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
 
 JSON text always ends with a newline. Identical inputs, flags, and core behavior must produce identical output.
 
@@ -165,4 +165,4 @@ Prints root help or command-specific help.
 
 ## 8. Testing Contract
 
-Offline contract tests use `tests/fixtures/mock-core.js`, an independent mock implementing the public core surface with deterministic marker diagnostics and fixes. Real NDA core integration tests run only when `NCA_NDA_CORE_PATH` is set to a readable core entry point and are skipped otherwise.
+Offline contract tests use `tests/fixtures/mock-core.js`, an independent mock implementing the public core surface with deterministic marker diagnostics and fixes. Workspace tests use the multi-file fixture under `tests/fixtures/workspace/`, which covers manifest parsing, module resolution, cyclic imports, missing imports, and cross-file visibility. Real NDA core integration tests run only when `NCA_NDA_CORE_PATH` is set to a readable core entry point and are skipped otherwise; they cover `doctor`, single-file `analyze`, and `workspace`.
