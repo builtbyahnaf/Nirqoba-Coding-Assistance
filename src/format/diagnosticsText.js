@@ -115,6 +115,7 @@ function formatDiagnostics(diagnostics, options = {}) {
 module.exports = {
   ANSI,
   SEVERITY_STYLES,
+  colorize,
   summarizeDiagnostics,
   formatDiagnosticCounts,
   formatDiagnostic,
