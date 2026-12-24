@@ -504,3 +504,59 @@ test('fix plans and applies the real NDA core Fix-All action for multiple aliase
   assert.equal(analyzed.result.exitCode, 0, analyzed.mem.outText() + analyzed.mem.errText());
   assert.equal(JSON.parse(analyzed.mem.outText()).data.summary.total, 0);
 });
+
+test('fix applies the real NDA core register-order fix alongside unfixable diagnostics', { skip: skipReason }, (t) => {
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  const source = 'let register int x = 1;\n';
+  fs.writeFileSync(file, source, 'utf8');
+
+  const preview = runWithEnv(['fix', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(preview.result.exitCode, 0, preview.mem.outText() + preview.mem.errText());
+  const previewData = JSON.parse(preview.mem.outText()).data;
+  assert.deepEqual(previewData.summary, { total: 3, error: 3, warning: 0, information: 0, hint: 0 });
+  assert.equal(previewData.selectedDiagnosticCount, 3);
+  assert.equal(previewData.fixableDiagnosticCount, 1);
+  assert.deepEqual(previewData.fixes, [{
+    diagnosticCode: 'NDA_CONV_REGISTER_ORDER',
+    severity: 'error',
+    message: "'register' must precede 'let' (write 'register let ...', not 'let register').",
+    title: "Move 'register' before 'let'",
+    kind: 'quickfix',
+    isPreferred: true,
+    safe: true,
+    editCount: 1
+  }]);
+  assert.equal(previewData.plan.available, true);
+  assert.equal(previewData.plan.title, "Move 'register' before 'let'");
+  assert.equal(previewData.plan.kind, 'quickfix');
+  assert.equal(previewData.plan.fixCount, 1);
+  assert.deepEqual(previewData.plan.edits, [{
+    range: {
+      start: { line: 0, column: 0, offset: 0 },
+      end: { line: 0, column: 12, offset: 12 }
+    },
+    newText: 'register let'
+  }]);
+  assert.equal(previewData.diff, [
+    '--- a/main.nrqba',
+    '+++ b/main.nrqba',
+    '@@ -1 +1 @@',
+    '-let register int x = 1;',
+    '+register let int x = 1;',
+    ''
+  ].join('\n'));
+  assert.equal(previewData.changed, true);
+  assert.equal(previewData.applied, false);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+
+  const apply = runWithEnv(['fix', 'main.nrqba', '--apply', '--format', 'json'], dir);
+  assert.equal(apply.result.exitCode, 0, apply.mem.outText() + apply.mem.errText());
+  const applyData = JSON.parse(apply.mem.outText()).data;
+  assert.equal(applyData.applied, true);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'register let int x = 1;\n');
+
+  const analyzed = runWithEnv(['analyze', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(analyzed.result.exitCode, 0, analyzed.mem.outText() + analyzed.mem.errText());
+  assert.equal(JSON.parse(analyzed.mem.outText()).data.summary.total, 0);
+});
