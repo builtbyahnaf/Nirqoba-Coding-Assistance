@@ -73,6 +73,41 @@ test('src/index.js exports rule metadata helpers with stable behavior', () => {
   assert.equal(unknown.details.code, 'NDA_NOPE');
 });
 
+test('src/index.js exports fix planning and diff helpers with stable behavior', () => {
+  assert.equal(typeof api.buildUnifiedDiff, 'function');
+  assert.equal(typeof api.normalizeCodeFilters, 'function');
+  assert.equal(typeof api.filterDiagnosticsByCode, 'function');
+  assert.equal(typeof api.collectApplicableFixes, 'function');
+  assert.equal(typeof api.buildFixPlan, 'function');
+  assert.equal(typeof api.applyFixPlan, 'function');
+
+  assert.equal(api.buildUnifiedDiff('same\n', 'same\n'), '');
+  assert.equal(
+    api.buildUnifiedDiff('let int bad_var = 1;\n', 'let int good_var = 1;\n', { label: 'main.nrqba' }),
+    [
+      '--- a/main.nrqba',
+      '+++ b/main.nrqba',
+      '@@ -1 +1 @@',
+      '-let int bad_var = 1;',
+      '+let int good_var = 1;',
+      ''
+    ].join('\n')
+  );
+  assert.deepEqual(api.normalizeCodeFilters([' B ', 'A', 'B']), ['A', 'B']);
+  assert.throws(
+    () => api.normalizeCodeFilters(['NDA_NOPE'], new Set(['NDA_OK'])),
+    (error) => error.code === 'NCA_UNKNOWN_RULE' && error.details.code === 'NDA_NOPE'
+  );
+  assert.deepEqual(
+    api.filterDiagnosticsByCode([{ code: 'A' }, { code: 'B' }], ['B']),
+    [{ code: 'B' }]
+  );
+  assert.deepEqual(
+    api.filterDiagnosticsByCode([{ code: 'A' }], []),
+    [{ code: 'A' }]
+  );
+});
+
 test('bin/nca.js starts with the Node shebang and is CommonJS strict mode', () => {
   const content = fs.readFileSync(path.resolve(__dirname, '..', 'bin', 'nca.js'), 'utf8');
   assert.equal(content.startsWith('#!/usr/bin/env node\n'), true);
