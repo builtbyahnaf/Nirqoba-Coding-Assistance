@@ -442,3 +442,65 @@ test('fix --apply writes real NDA core fixes and re-analyzes clean', { skip: ski
   });
   assert.equal(fs.readFileSync(file, 'utf8'), 'let int32 x = 1;\n');
 });
+
+test('fix plans and applies the real NDA core Fix-All action for multiple aliases', { skip: skipReason }, (t) => {
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  const source = 'let i32 a = 1;\nlet i64 b = 2;\n';
+  fs.writeFileSync(file, source, 'utf8');
+
+  const preview = runWithEnv(['fix', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(preview.result.exitCode, 0, preview.mem.outText() + preview.mem.errText());
+  const previewData = JSON.parse(preview.mem.outText()).data;
+  assert.equal(previewData.summary.total, 2);
+  assert.equal(previewData.summary.warning, 2);
+  assert.equal(previewData.selectedDiagnosticCount, 2);
+  assert.equal(previewData.fixableDiagnosticCount, 2);
+  assert.deepEqual(previewData.fixes.map((fix) => fix.title), [
+    "Replace 'i32' with 'int32'",
+    "Replace 'i64' with 'int64'"
+  ]);
+  assert.equal(previewData.plan.available, true);
+  assert.equal(previewData.plan.title, 'Fix all safe Nirqoba issues (2)');
+  assert.equal(previewData.plan.kind, 'source.fixAll');
+  assert.equal(previewData.plan.fixCount, 2);
+  assert.deepEqual(previewData.plan.edits, [
+    {
+      range: {
+        start: { line: 0, column: 4, offset: 4 },
+        end: { line: 0, column: 7, offset: 7 }
+      },
+      newText: 'int32'
+    },
+    {
+      range: {
+        start: { line: 1, column: 4, offset: 19 },
+        end: { line: 1, column: 7, offset: 22 }
+      },
+      newText: 'int64'
+    }
+  ]);
+  assert.equal(previewData.diff, [
+    '--- a/main.nrqba',
+    '+++ b/main.nrqba',
+    '@@ -1,2 +1,2 @@',
+    '-let i32 a = 1;',
+    '-let i64 b = 2;',
+    '+let int32 a = 1;',
+    '+let int64 b = 2;',
+    ''
+  ].join('\n'));
+  assert.equal(previewData.applied, false);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+
+  const apply = runWithEnv(['fix', 'main.nrqba', '--apply', '--format', 'json'], dir);
+  assert.equal(apply.result.exitCode, 0, apply.mem.outText() + apply.mem.errText());
+  const applyData = JSON.parse(apply.mem.outText()).data;
+  assert.equal(applyData.applied, true);
+  assert.equal(applyData.diff, previewData.diff);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'let int32 a = 1;\nlet int64 b = 2;\n');
+
+  const analyzed = runWithEnv(['analyze', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(analyzed.result.exitCode, 0, analyzed.mem.outText() + analyzed.mem.errText());
+  assert.equal(JSON.parse(analyzed.mem.outText()).data.summary.total, 0);
+});
