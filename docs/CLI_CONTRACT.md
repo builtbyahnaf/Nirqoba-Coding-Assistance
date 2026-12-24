@@ -37,7 +37,7 @@ Every JSON response uses `schemaVersion: 1` and a fixed top-level key order:
 ```json
 {
   "schemaVersion": 1,
-  "tool": { "name": "nca", "displayName": "NCA (Nirqoba Coding Assistance)", "version": "0.1.6" },
+  "tool": { "name": "nca", "displayName": "NCA (Nirqoba Coding Assistance)", "version": "0.2.0" },
   "command": "analyze",
   "ok": false,
   "exitCode": 1,
