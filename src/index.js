@@ -18,6 +18,14 @@ const {
   filterRuleMetadata,
   createUnknownRuleError
 } = require('./core/rulesMetadata');
+const { buildUnifiedDiff } = require('./fix/diff');
+const {
+  normalizeCodeFilters,
+  filterDiagnosticsByCode,
+  collectApplicableFixes,
+  buildFixPlan,
+  applyFixPlan
+} = require('./fix/plan');
 const { buildSuccessEnvelope, buildErrorEnvelope, OUTPUT_SCHEMA_VERSION } = require('./format/envelope');
 const { runCli } = require('./cli/run');
 
@@ -49,6 +57,12 @@ module.exports = {
   validateCategoryFilter,
   filterRuleMetadata,
   createUnknownRuleError,
+  buildUnifiedDiff,
+  normalizeCodeFilters,
+  filterDiagnosticsByCode,
+  collectApplicableFixes,
+  buildFixPlan,
+  applyFixPlan,
   OUTPUT_SCHEMA_VERSION,
   buildSuccessEnvelope,
   buildErrorEnvelope,
