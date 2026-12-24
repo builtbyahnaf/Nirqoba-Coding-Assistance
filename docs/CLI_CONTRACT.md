@@ -37,7 +37,7 @@ Every JSON response uses `schemaVersion: 1` and a fixed top-level key order:
 ```json
 {
   "schemaVersion": 1,
-  "tool": { "name": "nca", "displayName": "NCA (Nirqoba Coding Assistance)", "version": "0.2.3" },
+  "tool": { "name": "nca", "displayName": "NCA (Nirqoba Coding Assistance)", "version": "0.3.0" },
   "command": "analyze",
   "ok": false,
   "exitCode": 1,
@@ -87,6 +87,8 @@ The shared analysis core is resolved deterministically in this order:
 4. Bundled `vendor/analysis-core/index.js` or `vendor/analysis-core/src/index.js`.
 
 A supplied file path is used directly. A supplied directory is probed for `index.js`, `src/index.js`, then `src/core/analysisCore.js`. If an explicit path or the environment variable is set but not resolvable, NCA fails with `NCA_CORE_NOT_FOUND` and does not fall back to later candidates.
+
+Standalone bundles built with `npm run pack:standalone` vendor an extracted core at `vendor/analysis-core` and resolve it through the bundled candidate step with no core environment configuration. `doctor` reports the active source in `data.core.source` as `option`, `env`, `package`, or `bundled`. Explicit `--core-path` and `NCA_NDA_CORE_PATH` values take precedence over the bundled copy.
 
 The loaded module must expose `SCHEMA_VERSION === 1`, string `LANGUAGE_VERSION` and `PACKAGE_VERSION`, `Severity`, `RULE_REGISTRY`, and the required analysis, rule, fix, hover, manifest, and workspace functions. NCA never duplicates language analysis engines; all language diagnostics come from the shared core.
 
@@ -246,4 +248,6 @@ Prints root help or command-specific help.
 
 Offline contract tests use `tests/fixtures/mock-core.js`, an independent mock implementing the public core surface with deterministic marker diagnostics, rule metadata, and safe fixes (replacement, insertion, multi-fix, and unfixable diagnostics). Workspace tests use the multi-file fixture under `tests/fixtures/workspace/`, which covers manifest parsing, module resolution, cyclic imports, missing imports, and cross-file visibility. Rule and fix tests verify metadata normalization and filtering, safe edit planning and validation, unified diff generation (including CRLF and missing final newline handling), text formatting, explicit write opt-in, failure paths, and spawned-process behavior.
 
-Real NDA core integration tests run only when `NCA_NDA_CORE_PATH` is set to a readable core entry point and are skipped otherwise; they cover `doctor`, single-file `analyze`, `workspace`, `rules` metadata and filtering, and `fix` preview, filtering, apply, Fix-All, and register-order paths.
+Packaging tests use temporary fake core packages and the mock core to cover core extraction, require-graph dependency rejection, output safety, deterministic archives, standalone bundling, bundle verification, packaging scripts, and a spawned standalone bundle CLI running `doctor` and `analyze` with the vendored core and no core overrides.
+
+Real NDA core integration tests run only when `NCA_NDA_CORE_PATH` is set to a readable core entry point and are skipped otherwise; they cover `doctor`, single-file `analyze`, `workspace`, `rules` metadata and filtering, `fix` preview, filtering, apply, Fix-All, and register-order paths, and real-core packaging integration (extraction, bundle verification, bundled doctor, and tarball contents).
