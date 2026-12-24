@@ -15,7 +15,8 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 - Added offline tests for rule metadata, commands, text, routing, spawned behavior, fix diffs, safe plans, core edit validation and application, file write failures, option conflicts, code-filtered applies, CRLF and missing final newline handling, unfixable diagnostics, and text states.
 - Added opt-in real NDA core integration tests for rule metadata and filtering, fix preview, code-filtered apply, Fix-All, and register-order fixes.
 - Exported rule metadata, fix planning, and diff helpers from the public CommonJS API and updated the CLI contract, README, roadmap, architecture, and development docs.
-- Bumped package version to `0.2.1` and `0.2.2` during Milestone 3.
+- Bumped package version to `0.2.1`, `0.2.2`, and `0.2.3` during Milestone 3.
+- **Milestone 3 complete:** delivered shared-core rule metadata lookup through `rules list` and `rules show`, safe fix preview and opt-in application through `fix` with deterministic unified diffs and core-validated edits, public API exports, offline and spawned tests, and opt-in real NDA core integration coverage.
 
 ### Added (Milestone 2: Workspace & `Nirqoba.toml` Analysis)
 
