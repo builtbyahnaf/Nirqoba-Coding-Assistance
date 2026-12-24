@@ -1,6 +1,6 @@
 # Roadmap: NCA (Nirqoba Coding Assistance)
 
-This roadmap tracks the planned milestones for NCA. Milestones 0, 1, 2, and 3 are complete; Milestone 4 is the next planned milestone and is not yet implemented.
+This roadmap tracks the planned milestones for NCA. Milestones 0, 1, 2, 3, and 4 are complete.
 
 ## Milestone 0: Foundation & Project Initialization (Complete)
 
@@ -30,7 +30,11 @@ This roadmap tracks the planned milestones for NCA. Milestones 0, 1, 2, and 3 ar
 - [x] Expose `RULE_REGISTRY` metadata and diagnostic explanations via CLI
 - [x] Add explicit, opt-in quick-fix application with `--dry-run` / diff preview and edit validation
 
-## Milestone 4: Packaging & Distribution (Next)
+## Milestone 4: Packaging & Distribution (Complete)
 
-- [ ] Extract the shared analysis core into a standalone package so NCA does not depend on the `nirqoba-dev-assist` VS Code extension package
-- [ ] Verify cross-platform standalone CLI execution and release packaging
+- [x] Extract the shared analysis core into a standalone package so NCA does not depend on the `nirqoba-dev-assist` VS Code extension package
+- [x] Verify cross-platform standalone CLI execution and release packaging
+- [x] Add build-time packaging modules (`src/packaging/`) for require-graph extraction, output safety, deterministic tarballs, standalone bundling, and bundle verification
+- [x] Add packaging scripts (`pack:core`, `pack:standalone`, `verify:standalone`) with structured JSON output and explicit overwrite protection
+- [x] Add offline standalone CLI, packaging, script, and opt-in real NDA packaging integration tests
+- [x] Add cross-platform CI workflow and packaging and release documentation
