@@ -1,0 +1,85 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const { runCli } = require('../src/cli/run');
+const { createMemoryIO } = require('./helpers/io');
+
+const NDA_CORE_PATH = process.env.NCA_NDA_CORE_PATH;
+const HAS_REAL_CORE = typeof NDA_CORE_PATH === 'string'
+  && NDA_CORE_PATH.length > 0
+  && fs.existsSync(NDA_CORE_PATH);
+
+const skipReason = HAS_REAL_CORE
+  ? false
+  : 'NCA_NDA_CORE_PATH is not set to a readable NDA core entry point; skipping real-core integration tests';
+
+function tempDir(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nca-real-core-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function runWithEnv(argv, cwd) {
+  const mem = createMemoryIO();
+  const result = runCli(argv, {
+    io: mem.io,
+    env: { ...process.env, NCA_NDA_CORE_PATH: NDA_CORE_PATH },
+    cwd
+  });
+  return { result, mem };
+}
+
+test('doctor validates the real NDA shared analysis core from NCA_NDA_CORE_PATH', { skip: skipReason }, () => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const { result, mem } = runWithEnv(['doctor', '--format', 'json'], process.cwd());
+  assert.equal(result.exitCode, 0, mem.outText() + mem.errText());
+  assert.equal(mem.errText(), '');
+  const envelope = JSON.parse(mem.outText());
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.data.healthy, true);
+  assert.equal(envelope.data.core.source, 'env');
+  assert.deepEqual(envelope.core, {
+    schemaVersion: core.SCHEMA_VERSION,
+    languageVersion: core.LANGUAGE_VERSION,
+    packageVersion: core.PACKAGE_VERSION
+  });
+  assert.equal(Number.isInteger(core.SCHEMA_VERSION), true);
+  assert.equal(core.SCHEMA_VERSION, 1);
+  assert.equal(typeof core.LANGUAGE_VERSION, 'string');
+  assert.equal(envelope.data.checks.every((check) => check.ok), true);
+});
+
+test('analyze runs against the real NDA shared analysis core', { skip: skipReason }, (t) => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  fs.writeFileSync(file, 'int function main() {\n  return 0;\n}\n');
+
+  const json = runWithEnv(['analyze', file, '--format', 'json'], dir);
+  assert.notEqual(json.result.exitCode, undefined);
+  assert.equal([0, 1].includes(json.result.exitCode), true, json.mem.outText() + json.mem.errText());
+  assert.equal(json.mem.errText(), '');
+  const envelope = JSON.parse(json.mem.outText());
+  assert.equal(envelope.command, 'analyze');
+  assert.equal(envelope.error, null);
+  assert.equal(envelope.exitCode, json.result.exitCode);
+  assert.equal(envelope.ok, json.result.exitCode === 0);
+  assert.equal(envelope.core.languageVersion, core.LANGUAGE_VERSION);
+  assert.equal(envelope.core.schemaVersion, core.SCHEMA_VERSION);
+  assert.equal(envelope.data.file.path, file);
+  assert.equal(Array.isArray(envelope.data.analysis.diagnostics), true);
+  assert.equal(envelope.data.analysis.languageVersion, core.LANGUAGE_VERSION);
+  assert.equal(envelope.data.failing, json.result.exitCode === 1);
+  assert.equal(envelope.data.summary.total, envelope.data.analysis.diagnostics.length);
+
+  const never = runWithEnv(['analyze', file, '--fail-on', 'never', '--format', 'json'], dir);
+  assert.equal(never.result.exitCode, 0);
+  const neverEnvelope = JSON.parse(never.mem.outText());
+  assert.equal(neverEnvelope.ok, true);
+  assert.equal(neverEnvelope.data.failOn, 'never');
+});
