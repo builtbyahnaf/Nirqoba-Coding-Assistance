@@ -1,6 +1,6 @@
 # Roadmap: NCA (Nirqoba Coding Assistance)
 
-This roadmap tracks the planned milestones for NCA. Milestones 0, 1, and 2 are complete; Milestones 3 and 4 are planned and not yet implemented.
+This roadmap tracks the planned milestones for NCA. Milestones 0, 1, 2, and 3 are complete; Milestone 4 is the next planned milestone and is not yet implemented.
 
 ## Milestone 0: Foundation & Project Initialization (Complete)
 
@@ -25,12 +25,12 @@ This roadmap tracks the planned milestones for NCA. Milestones 0, 1, and 2 are c
 - [x] Support project-root discovery, module resolution diagnostics, and cross-file visibility reporting
 - [x] Add multi-file fixture tests including Windows path normalization
 
-## Milestone 3: Rule Metadata & Safe Fix Automation (Next)
+## Milestone 3: Rule Metadata & Safe Fix Automation (Complete)
 
-- [ ] Expose `RULE_REGISTRY` metadata and diagnostic explanations via CLI
-- [ ] Add explicit, opt-in quick-fix application with `--dry-run` / diff preview and edit validation
+- [x] Expose `RULE_REGISTRY` metadata and diagnostic explanations via CLI
+- [x] Add explicit, opt-in quick-fix application with `--dry-run` / diff preview and edit validation
 
-## Milestone 4: Packaging & Distribution (Planned)
+## Milestone 4: Packaging & Distribution (Next)
 
 - [ ] Extract the shared analysis core into a standalone package so NCA does not depend on the `nirqoba-dev-assist` VS Code extension package
 - [ ] Verify cross-platform standalone CLI execution and release packaging
