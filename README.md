@@ -76,7 +76,14 @@ node bin/nca.js analyze path\to\file.nrqba --format json --core-path path\to\Nir
 node bin/nca.js analyze path\to\file.nrqba --fail-on warning --rule NDA_CONV_DEPRECATED_TYPE_ALIAS=error
 node bin/nca.js workspace path\to\workspace --format json --pretty --core-path path\to\Nirqoba Dev Assist\src\index.js
 node bin/nca.js workspace path\to\workspace --fail-on warning
+node bin/nca.js rules list --core-path path\to\Nirqoba Dev Assist\src\index.js
+node bin/nca.js rules list --category convention --severity warning --core-path path\to\Nirqoba Dev Assist\src\index.js
+node bin/nca.js rules show NDA_CONV_DEPRECATED_TYPE_ALIAS --core-path path\to\Nirqoba Dev Assist\src\index.js
+node bin/nca.js fix path\to\file.nrqba --core-path path\to\Nirqoba Dev Assist\src\index.js
+node bin/nca.js fix path\to\file.nrqba --apply --code NDA_CONV_DEPRECATED_TYPE_ALIAS --core-path path\to\Nirqoba Dev Assist\src\index.js
 ```
+
+`fix` previews a deterministic unified diff and never writes unless `--apply` is passed; combine `--dry-run` with other options when you want to guarantee a preview.
 
 Or set `NCA_NDA_CORE_PATH` once instead of passing `--core-path` on every command:
 
@@ -85,6 +92,8 @@ $env:NCA_NDA_CORE_PATH = "path\to\Nirqoba Dev Assist\src\index.js"
 node bin/nca.js doctor
 node bin/nca.js analyze path\to\file.nrqba --format json
 node bin/nca.js workspace . --format json
+node bin/nca.js rules list --format json
+node bin/nca.js fix path\to\file.nrqba --dry-run
 ```
 
 ## Installation and Setup Status
@@ -132,10 +141,11 @@ NCA/
 ├── FOR_AGENTS/               # Read-only Nirqoba language & brand references
 ├── src/
 │   ├── cli/                  # Router, argument parser, options, help, IO, errors
-│   ├── commands/             # analyze, workspace, doctor, and version commands
-│   ├── core/                 # Shared-core resolver, adapter, rule overrides
-│   ├── format/               # JSON serializer, envelopes, diagnostic and workspace text
-│   ├── io/                   # Safe UTF-8 file reading and path inspection helpers
+│   ├── commands/             # analyze, workspace, rules, fix, doctor, and version commands
+│   ├── core/                 # Shared-core resolver, adapter, rule overrides, rule metadata
+│   ├── fix/                  # Safe fix planning, edit application, and unified diffs
+│   ├── format/               # JSON serializer, envelopes, diagnostic, workspace, rules, and fix text
+│   ├── io/                   # Safe UTF-8 file reading and writing plus path inspection helpers
 │   ├── workspace/            # Root discovery, report builder, and analysis runner
 │   ├── index.js              # Public CommonJS API
 │   └── version.js            # Tool metadata
