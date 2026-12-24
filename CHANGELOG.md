@@ -13,7 +13,13 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 - Added the `version` and `doctor` commands, the command registry, the top-level `runCli` router, the `bin/nca.js` executable, and package `bin`/`main`/`exports` metadata.
 - Added router, spawned-process, public API, and opt-in real NDA core integration tests.
 - Added the CLI execution contract (`docs/CLI_CONTRACT.md`) and updated README, roadmap, architecture, and development docs for Milestone 1.
-- Bumped package version to `0.1.3` and then `0.1.4` during Milestone 1.
+- Added deterministic output and CRLF input tests plus an `npm run nca` wrapper script.
+- Bumped package version to `0.1.3`, `0.1.4`, and then `0.1.5` during Milestone 1.
+- **Milestone 1 complete:** finished the CLI core, execution contract, single-file `analyze` command, `doctor` and `version` commands, help routing, offline mock-core tests, and opt-in real NDA core integration tests.
+
+### Fixed (Milestone 1)
+
+- Core resolution errors now include actionable hints for bad `--core-path` values and invalid `NCA_NDA_CORE_PATH` environment values.
 
 ### Added (Milestone 0: Foundation & Project Initialization)
 
