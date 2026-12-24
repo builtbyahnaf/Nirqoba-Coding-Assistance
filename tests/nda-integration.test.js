@@ -123,3 +123,33 @@ test('workspace analyzes the fixture against the real NDA shared analysis core',
   assert.equal(data.files.some((file) => file.diagnostics.some((diag) => diag.code === 'NDA_WS_CYCLIC_IMPORT')), true);
   assert.equal(data.files.some((file) => file.diagnostics.some((diag) => diag.code === 'NDA_WS_MISSING_MODULE')), true);
 });
+
+test('workspace applies rule overrides and fail-on thresholds on the real core', { skip: skipReason }, () => {
+  const { result, mem } = runWithEnv([
+    'workspace', WORKSPACE_FIXTURE,
+    '--rule', 'NDA_WS_CYCLIC_IMPORT=off',
+    '--rule', 'NDA_WS_UNRESOLVED_IMPORT_MEMBER=off',
+    '--rule', 'NDA_WS_MISSING_MODULE=off',
+    '--rule', 'NDA_WS_PRIVATE_ACCESS=warning',
+    '--fail-on', 'warning',
+    '--format', 'json'
+  ], process.cwd());
+  assert.equal(result.exitCode, 1, mem.outText() + mem.errText());
+  assert.equal(mem.errText(), '');
+  const envelope = JSON.parse(mem.outText());
+  assert.equal(envelope.ok, false);
+  assert.equal(envelope.exitCode, 1);
+  assert.equal(envelope.data.failing, true);
+  assert.equal(envelope.data.failOn, 'warning');
+  assert.equal(envelope.data.summary.diagnostics.error, 0);
+  assert.equal(envelope.data.summary.diagnostics.warning, 1);
+  assert.deepEqual(envelope.data.ruleOverrides, {
+    NDA_WS_CYCLIC_IMPORT: 'off',
+    NDA_WS_MISSING_MODULE: 'off',
+    NDA_WS_PRIVATE_ACCESS: 'warning',
+    NDA_WS_UNRESOLVED_IMPORT_MEMBER: 'off'
+  });
+  assert.equal(envelope.data.visibility.diagnostics.length, 1);
+  assert.equal(envelope.data.visibility.diagnostics[0].code, 'NDA_WS_PRIVATE_ACCESS');
+  assert.equal(envelope.data.visibility.diagnostics[0].severity, 'warning');
+});
