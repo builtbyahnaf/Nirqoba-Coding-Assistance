@@ -52,8 +52,9 @@ test('extractRequireSpecifiers ignores comments, strings, regex literals, and co
   assert.deepEqual(extractRequireSpecifiers(source), ['./after-regex', './real']);
 });
 
-test('extractRequireSpecifiers returns an empty list for clean files and rejects non-strings', () => {
-  assert.deepEqual(extractRequireSpecifiers("'use strict';\nconst fs = require('fs');\n"), []);
+test('extractRequireSpecifiers keeps builtin literals and returns empty for clean files', () => {
+  assert.deepEqual(extractRequireSpecifiers("'use strict';\nconst fs = require('fs');\n"), ['fs']);
+  assert.deepEqual(extractRequireSpecifiers("'use strict';\nconst value = 1;\n"), []);
   assert.throws(
     () => extractRequireSpecifiers(null),
     (error) => error instanceof TypeError
