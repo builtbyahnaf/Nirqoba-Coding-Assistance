@@ -105,7 +105,7 @@ test('help <command> renders command-specific help', () => {
   assert.equal(unknownJson.mem.errText(), '');
   const envelope = JSON.parse(unknownJson.mem.outText());
   assert.equal(envelope.error.code, 'NCA_UNKNOWN_COMMAND');
-  assert.deepEqual(envelope.error.details.available, ['analyze', 'doctor', 'version']);
+  assert.deepEqual(envelope.error.details.available, ['analyze', 'workspace', 'doctor', 'version']);
 });
 
 test('--help and --version work after a command name and before validation', () => {

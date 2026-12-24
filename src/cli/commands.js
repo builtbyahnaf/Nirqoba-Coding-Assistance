@@ -3,10 +3,11 @@
 const { EXIT_CODES, EXIT_CODE_DESCRIPTIONS } = require('./exitCodes');
 
 const analyze = require('../commands/analyze');
+const workspace = require('../commands/workspace');
 const version = require('../commands/version');
 const doctor = require('../commands/doctor');
 
-const COMMANDS = Object.freeze([analyze, doctor, version]);
+const COMMANDS = Object.freeze([analyze, workspace, doctor, version]);
 
 const COMMAND_MAP = new Map(COMMANDS.map((command) => [command.name, command]));
 
