@@ -316,12 +316,58 @@ class CoreAdapter {
   }
 
   /**
+   * Delegates hover lookup for a zero-based `{ line, column }` position to the
+   * shared analysis core and validates the returned array shape.
+   *
+   * @param {Array<object>} diagnostics
+   * @param {{ line: number, column: number }} position
+   * @returns {Array<object>}
+   */
+  getHoversAtPosition(diagnostics, position) {
+    let hovers;
+    try {
+      hovers = this.core.getHoversAtPosition(diagnostics, position);
+    } catch (error) {
+      if (error instanceof CoreError) throw error;
+      throw new CoreError(`Shared analysis core getHoversAtPosition failed: ${error.message}`, {
+        code: 'NCA_CORE_HOVER_FAILED',
+        details: { cause: error && typeof error.message === 'string' ? error.message : String(error) },
+        cause: error
+      });
+    }
+    if (!Array.isArray(hovers)) {
+      throw new CoreError('Shared analysis core getHoversAtPosition returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'array of hover entries' }
+      });
+    }
+    return hovers;
+  }
+
+  /**
    * @param {string} content
    * @param {string | null} [projectRoot]
    * @returns {object}
    */
   parseNirqobaToml(content, projectRoot = null) {
-    return this.core.parseNirqobaToml(content, projectRoot);
+    let parsed;
+    try {
+      parsed = this.core.parseNirqobaToml(content, projectRoot);
+    } catch (error) {
+      if (error instanceof CoreError) throw error;
+      throw new CoreError(`Shared analysis core parseNirqobaToml failed: ${error.message}`, {
+        code: 'NCA_CORE_MANIFEST_FAILED',
+        details: { cause: error && typeof error.message === 'string' ? error.message : String(error) },
+        cause: error
+      });
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.diagnostics)) {
+      throw new CoreError('Shared analysis core parseNirqobaToml returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'object with diagnostics array' }
+      });
+    }
+    return parsed;
   }
 
   /**
@@ -329,7 +375,24 @@ class CoreAdapter {
    * @returns {{ projectRoot: string | null, manifestPath: string | null }}
    */
   findProjectRoot(startPath) {
-    return this.core.findProjectRoot(startPath);
+    let found;
+    try {
+      found = this.core.findProjectRoot(startPath);
+    } catch (error) {
+      if (error instanceof CoreError) throw error;
+      throw new CoreError(`Shared analysis core findProjectRoot failed: ${error.message}`, {
+        code: 'NCA_CORE_MANIFEST_FAILED',
+        details: { cause: error && typeof error.message === 'string' ? error.message : String(error) },
+        cause: error
+      });
+    }
+    if (!found || typeof found !== 'object' || Array.isArray(found)) {
+      throw new CoreError('Shared analysis core findProjectRoot returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'object with projectRoot and manifestPath' }
+      });
+    }
+    return found;
   }
 
   /**
