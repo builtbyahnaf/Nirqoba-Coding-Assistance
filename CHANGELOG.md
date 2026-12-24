@@ -8,7 +8,8 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 
 - Added tool metadata, standardized exit codes, structured CLI error classes, and an injectable IO facade.
 - Added an argument tokenizer, spec-driven option parser, global option normalization, and help renderer.
-- Bumped package version to `0.1.1` while building the CLI core.
+- Added rule override parsing (`--rule CODE=SEVERITY`), deterministic JSON serialization, versioned success/error envelopes, and a human-readable diagnostic formatter.
+- Bumped package version to `0.1.2` while building the CLI core.
 
 ### Added (Milestone 0: Foundation & Project Initialization)
 
