@@ -393,3 +393,52 @@ test('fix filters previews with real NDA core --code and --rule options', { skip
   assert.equal(overriddenData.diff, filteredData.diff);
   assert.equal(fs.readFileSync(file, 'utf8'), source);
 });
+
+test('fix --apply writes real NDA core fixes and re-analyzes clean', { skip: skipReason }, (t) => {
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  fs.writeFileSync(file, 'let i32 x = 1;\n', 'utf8');
+
+  const apply = runWithEnv(['fix', 'main.nrqba', '--apply', '--format', 'json'], dir);
+  assert.equal(apply.result.exitCode, 0, apply.mem.outText() + apply.mem.errText());
+  assert.equal(apply.mem.errText(), '');
+  const envelope = JSON.parse(apply.mem.outText());
+  assert.equal(envelope.command, 'fix');
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.error, null);
+  assert.equal(envelope.data.mode, 'apply');
+  assert.equal(envelope.data.changed, true);
+  assert.equal(envelope.data.applied, true);
+  assert.equal(envelope.data.diff, [
+    '--- a/main.nrqba',
+    '+++ b/main.nrqba',
+    '@@ -1 +1 @@',
+    '-let i32 x = 1;',
+    '+let int32 x = 1;',
+    ''
+  ].join('\n'));
+  assert.equal(fs.readFileSync(file, 'utf8'), 'let int32 x = 1;\n');
+
+  const analyzed = runWithEnv(['analyze', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(analyzed.result.exitCode, 0, analyzed.mem.outText() + analyzed.mem.errText());
+  const analyzedData = JSON.parse(analyzed.mem.outText()).data;
+  assert.equal(analyzedData.failing, false);
+  assert.equal(analyzedData.summary.total, 0);
+
+  const repeat = runWithEnv(['fix', 'main.nrqba', '--apply', '--format', 'json'], dir);
+  assert.equal(repeat.result.exitCode, 0, repeat.mem.outText() + repeat.mem.errText());
+  const repeatData = JSON.parse(repeat.mem.outText()).data;
+  assert.equal(repeatData.mode, 'apply');
+  assert.equal(repeatData.changed, false);
+  assert.equal(repeatData.applied, false);
+  assert.equal(repeatData.diff, '');
+  assert.equal(repeatData.fixableDiagnosticCount, 0);
+  assert.deepEqual(repeatData.plan, {
+    available: false,
+    title: null,
+    kind: null,
+    fixCount: 0,
+    edits: []
+  });
+  assert.equal(fs.readFileSync(file, 'utf8'), 'let int32 x = 1;\n');
+});
