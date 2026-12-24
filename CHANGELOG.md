@@ -4,6 +4,12 @@ All notable changes to **NCA (Nirqoba Coding Assistance)** will be documented in
 
 ## [Unreleased]
 
+### Added (Milestone 1: CLI Core, Contract & Single-File Analysis)
+
+- Added tool metadata, standardized exit codes, structured CLI error classes, and an injectable IO facade.
+- Added an argument tokenizer, spec-driven option parser, global option normalization, and help renderer.
+- Bumped package version to `0.1.1` while building the CLI core.
+
 ### Added (Milestone 0: Foundation & Project Initialization)
 
 - Established project identity, agent-first design philosophy, and ecosystem boundaries (`README.md`, `docs/PROJECT_CONTEXT.md`).
