@@ -18,7 +18,7 @@ function buildSuccessEnvelope({ command, data, core = null, exitCode = EXIT_CODE
     schemaVersion: OUTPUT_SCHEMA_VERSION,
     tool: getToolInfo(),
     command,
-    ok: true,
+    ok: exitCode === EXIT_CODES.OK,
     exitCode,
     core: core || null,
     error: null,
