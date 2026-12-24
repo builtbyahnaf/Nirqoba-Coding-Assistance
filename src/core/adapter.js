@@ -202,13 +202,42 @@ class CoreAdapter {
   }
 
   /**
+   * @param {string} methodName
+   * @param {string} errorCode
+   * @param {() => unknown} call
+   * @returns {unknown}
+   */
+  callFixCore(methodName, errorCode, call) {
+    try {
+      return call();
+    } catch (error) {
+      if (error instanceof CoreError) throw error;
+      throw new CoreError(`Shared analysis core ${methodName} failed: ${error.message}`, {
+        code: errorCode,
+        details: { cause: error && typeof error.message === 'string' ? error.message : String(error) },
+        cause: error
+      });
+    }
+  }
+
+  /**
    * @param {object} diagnostic
    * @param {string} source
    * @returns {Array<object>}
    */
   getFixesForDiagnostic(diagnostic, source) {
-    const fixes = this.core.getFixesForDiagnostic(diagnostic, source);
-    return Array.isArray(fixes) ? fixes : [];
+    const fixes = this.callFixCore(
+      'getFixesForDiagnostic',
+      'NCA_CORE_FIX_FAILED',
+      () => this.core.getFixesForDiagnostic(diagnostic, source)
+    );
+    if (!Array.isArray(fixes)) {
+      throw new CoreError('Shared analysis core getFixesForDiagnostic returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'array of fixes' }
+      });
+    }
+    return fixes;
   }
 
   /**
@@ -217,8 +246,19 @@ class CoreAdapter {
    * @returns {object | null}
    */
   getFixAllAction(diagnostics, source) {
-    const action = this.core.getFixAllAction(diagnostics, source);
-    return action && typeof action === 'object' ? action : null;
+    const action = this.callFixCore(
+      'getFixAllAction',
+      'NCA_CORE_FIX_FAILED',
+      () => this.core.getFixAllAction(diagnostics, source)
+    );
+    if (action === null || action === undefined) return null;
+    if (typeof action !== 'object' || Array.isArray(action)) {
+      throw new CoreError('Shared analysis core getFixAllAction returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'fix action object or null' }
+      });
+    }
+    return action;
   }
 
   /**
@@ -227,7 +267,18 @@ class CoreAdapter {
    * @returns {object}
    */
   validateEdits(edits, sourceLength) {
-    return this.core.validateEdits(edits, sourceLength);
+    const result = this.callFixCore(
+      'validateEdits',
+      'NCA_CORE_FIX_FAILED',
+      () => this.core.validateEdits(edits, sourceLength)
+    );
+    if (!result || typeof result !== 'object' || typeof result.valid !== 'boolean') {
+      throw new CoreError('Shared analysis core validateEdits returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'object with boolean valid' }
+      });
+    }
+    return result;
   }
 
   /**
@@ -236,7 +287,23 @@ class CoreAdapter {
    * @returns {object}
    */
   applyEdits(source, edits) {
-    return this.core.applyEdits(source, edits);
+    const result = this.callFixCore(
+      'applyEdits',
+      'NCA_CORE_FIX_FAILED',
+      () => this.core.applyEdits(source, edits)
+    );
+    if (
+      !result
+      || typeof result !== 'object'
+      || typeof result.applied !== 'boolean'
+      || typeof result.text !== 'string'
+    ) {
+      throw new CoreError('Shared analysis core applyEdits returned an invalid result shape.', {
+        code: 'NCA_CORE_INVALID_RESULT',
+        details: { expected: 'object with applied boolean and text string' }
+      });
+    }
+    return result;
   }
 
   /**
