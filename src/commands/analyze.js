@@ -26,8 +26,7 @@ const argumentsList = [
 const options = [
   { name: 'rule', type: 'multi', valueName: '<CODE=SEVERITY>', description: 'Override a rule severity (error, warning, information, hint, off). Repeatable.' },
   { name: 'target', type: 'string', valueName: '<target>', description: 'Forward a target platform identifier to the shared analysis core.' },
-  { name: 'fail-on', type: 'string', valueName: '<severity>', description: 'Exit 1 when diagnostics reach this severity: error (default), warning, information, hint, never.' },
-  { name: 'core-path', type: 'string', valueName: '<path>', description: 'Explicit path to the shared analysis core entry point.' }
+  { name: 'fail-on', type: 'string', valueName: '<severity>', description: 'Exit 1 when diagnostics reach this severity: error (default), warning, information, hint, never.' }
 ];
 const examples = [
   'nca analyze src/main.nrqba',
