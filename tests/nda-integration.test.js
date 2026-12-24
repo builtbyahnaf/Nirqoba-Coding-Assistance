@@ -264,3 +264,132 @@ test('rules show and filters read real NDA core metadata including null optional
   assert.equal(unknownEnvelope.error.kind, 'usage');
   assert.equal(unknownEnvelope.data, null);
 });
+
+test('fix previews safe fixes on the real NDA core without writing', { skip: skipReason }, (t) => {
+  const core = require(path.resolve(NDA_CORE_PATH));
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  const source = 'let i32 x = 1;\n';
+  fs.writeFileSync(file, source, 'utf8');
+
+  const preview = runWithEnv(['fix', 'main.nrqba', '--format', 'json'], dir);
+  assert.equal(preview.result.exitCode, 0, preview.mem.outText() + preview.mem.errText());
+  assert.equal(preview.mem.errText(), '');
+  const envelope = JSON.parse(preview.mem.outText());
+  assert.equal(envelope.command, 'fix');
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.error, null);
+  assert.equal(envelope.core.languageVersion, core.LANGUAGE_VERSION);
+  assert.equal(envelope.core.schemaVersion, core.SCHEMA_VERSION);
+
+  const data = envelope.data;
+  assert.deepEqual(data.file, { path: file, displayPath: 'main.nrqba' });
+  assert.equal(data.target, null);
+  assert.deepEqual(data.ruleOverrides, {});
+  assert.equal(data.mode, 'preview');
+  assert.equal(data.dryRun, false);
+  assert.deepEqual(data.codeFilters, []);
+  assert.deepEqual(data.summary, { total: 1, error: 0, warning: 1, information: 0, hint: 0 });
+  assert.equal(data.selectedDiagnosticCount, 1);
+  assert.equal(data.fixableDiagnosticCount, 1);
+  assert.deepEqual(data.fixes, [{
+    diagnosticCode: 'NDA_CONV_DEPRECATED_TYPE_ALIAS',
+    severity: 'warning',
+    message: "Deprecated numeric type alias 'i32'; use canonical 'int32' instead.",
+    title: "Replace 'i32' with 'int32'",
+    kind: 'quickfix',
+    isPreferred: true,
+    safe: true,
+    editCount: 1
+  }]);
+  assert.equal(data.plan.available, true);
+  assert.equal(data.plan.title, "Replace 'i32' with 'int32'");
+  assert.equal(data.plan.kind, 'quickfix');
+  assert.equal(data.plan.fixCount, 1);
+  assert.deepEqual(data.plan.edits, [{
+    range: {
+      start: { line: 0, column: 4, offset: 4 },
+      end: { line: 0, column: 7, offset: 7 }
+    },
+    newText: 'int32'
+  }]);
+  assert.equal(data.diff, [
+    '--- a/main.nrqba',
+    '+++ b/main.nrqba',
+    '@@ -1 +1 @@',
+    '-let i32 x = 1;',
+    '+let int32 x = 1;',
+    ''
+  ].join('\n'));
+  assert.equal(data.changed, true);
+  assert.equal(data.applied, false);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+
+  const dryRun = runWithEnv(['fix', 'main.nrqba', '--dry-run', '--format', 'json'], dir);
+  assert.equal(dryRun.result.exitCode, 0, dryRun.mem.outText() + dryRun.mem.errText());
+  const dryRunData = JSON.parse(dryRun.mem.outText()).data;
+  assert.equal(dryRunData.mode, 'preview');
+  assert.equal(dryRunData.dryRun, true);
+  assert.equal(dryRunData.applied, false);
+  assert.equal(dryRunData.diff, data.diff);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+});
+
+test('fix filters previews with real NDA core --code and --rule options', { skip: skipReason }, (t) => {
+  const dir = tempDir(t);
+  const file = path.join(dir, 'main.nrqba');
+  const source = 'let i32 x = 1;\nlet register int y = 2;\n';
+  fs.writeFileSync(file, source, 'utf8');
+
+  const filtered = runWithEnv([
+    'fix', 'main.nrqba',
+    '--code', 'NDA_CONV_REGISTER_ORDER',
+    '--format', 'json'
+  ], dir);
+  assert.equal(filtered.result.exitCode, 0, filtered.mem.outText() + filtered.mem.errText());
+  const filteredData = JSON.parse(filtered.mem.outText()).data;
+  assert.deepEqual(filteredData.codeFilters, ['NDA_CONV_REGISTER_ORDER']);
+  assert.deepEqual(filteredData.summary, { total: 1, error: 1, warning: 0, information: 0, hint: 0 });
+  assert.equal(filteredData.selectedDiagnosticCount, 1);
+  assert.equal(filteredData.fixableDiagnosticCount, 1);
+  assert.equal(filteredData.fixes[0].diagnosticCode, 'NDA_CONV_REGISTER_ORDER');
+  assert.equal(filteredData.fixes[0].title, "Move 'register' before 'let'");
+  assert.equal(filteredData.plan.title, "Move 'register' before 'let'");
+  assert.deepEqual(filteredData.plan.edits, [{
+    range: {
+      start: { line: 1, column: 0, offset: 15 },
+      end: { line: 1, column: 12, offset: 27 }
+    },
+    newText: 'register let'
+  }]);
+  assert.equal(filteredData.diff, [
+    '--- a/main.nrqba',
+    '+++ b/main.nrqba',
+    '@@ -1,2 +1,2 @@',
+    ' let i32 x = 1;',
+    '-let register int y = 2;',
+    '+register let int y = 2;',
+    ''
+  ].join('\n'));
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+
+  const overridden = runWithEnv([
+    'fix', 'main.nrqba',
+    '--rule', 'NDA_WS_CYCLIC_IMPORT=off',
+    '--rule', 'NDA_CONV_DEPRECATED_TYPE_ALIAS=off',
+    '--format', 'json'
+  ], dir);
+  assert.equal(overridden.result.exitCode, 0, overridden.mem.outText() + overridden.mem.errText());
+  const overriddenData = JSON.parse(overridden.mem.outText()).data;
+  assert.deepEqual(overriddenData.ruleOverrides, {
+    NDA_CONV_DEPRECATED_TYPE_ALIAS: 'off',
+    NDA_WS_CYCLIC_IMPORT: 'off'
+  });
+  assert.equal(overriddenData.summary.warning, 0);
+  assert.equal(overriddenData.summary.error, 3);
+  assert.equal(overriddenData.selectedDiagnosticCount, 3);
+  assert.equal(overriddenData.fixableDiagnosticCount, 1);
+  assert.deepEqual(overriddenData.fixes.map((fix) => fix.diagnosticCode), ['NDA_CONV_REGISTER_ORDER']);
+  assert.equal(overriddenData.diff, filteredData.diff);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+});
