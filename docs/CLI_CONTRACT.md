@@ -58,7 +58,7 @@ Field semantics:
 - `error`: `null` on success and diagnostic-only failures, otherwise `{ code, kind, message, details }`.
 - `data`: Command payload; `null` in error envelopes.
 
-Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_PATH_NOT_FOUND`, `NCA_PATH_ACCESS_FAILED`, `NCA_UNSUPPORTED_PATH`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
+Error `kind` is one of `usage`, `io`, `core`, or `internal`. Stable error codes currently include `NCA_MISSING_COMMAND`, `NCA_UNKNOWN_COMMAND`, `NCA_MISSING_SUBCOMMAND`, `NCA_UNKNOWN_SUBCOMMAND`, `NCA_UNKNOWN_OPTION`, `NCA_UNEXPECTED_OPTION`, `NCA_MISSING_OPTION_VALUE`, `NCA_EMPTY_OPTION_VALUE`, `NCA_UNEXPECTED_OPTION_VALUE`, `NCA_INVALID_OPTION_VALUE`, `NCA_MISSING_ARGUMENT`, `NCA_UNEXPECTED_ARGUMENT`, `NCA_UNKNOWN_RULE`, `NCA_FILE_NOT_FOUND`, `NCA_NOT_A_FILE`, `NCA_FILE_ACCESS_FAILED`, `NCA_FILE_READ_FAILED`, `NCA_PATH_NOT_FOUND`, `NCA_PATH_ACCESS_FAILED`, `NCA_UNSUPPORTED_PATH`, `NCA_CORE_NOT_FOUND`, `NCA_CORE_LOAD_FAILED`, `NCA_CORE_INVALID_SURFACE`, `NCA_CORE_UNSUPPORTED_SCHEMA`, `NCA_CORE_INVALID_RESULT`, `NCA_CORE_ANALYSIS_FAILED`, and `NCA_INTERNAL_ERROR`.
 
 JSON text always ends with a newline. Identical inputs, flags, and core behavior must produce identical output.
 
@@ -138,6 +138,46 @@ JSON `data` fields:
 - `visibility`: `{ modules: [{ path, moduleName, exports }], diagnostics }` filtered to cross-file visibility codes `NDA_WS_PRIVATE_ACCESS` and `NDA_WS_UNRESOLVED_IMPORT_MEMBER`.
 
 All report paths are relative to the workspace root using forward slashes, sorted with locale-independent case-insensitive ordering, and deterministic across runs. Text output prints the workspace, manifest status, diagnostics grouped by file, dependency edges, and counts summary; `--quiet` suppresses headers, dependency edges, and summaries while retaining diagnostics.
+
+### `rules`
+
+```text
+nca rules <list|show> [options]
+```
+
+Reads rule metadata from the shared analysis core. Metadata is reported exactly as exposed by the core (`RULE_REGISTRY` entries via `getRuleMetadata`) and is never synthesized by NCA. `rules` supports two subcommands: `list` and `show <code>`.
+
+Missing or empty subcommands fail with `NCA_MISSING_SUBCOMMAND` (`details: { command: "rules", available: ["list", "show"] }`). Unknown subcommands fail with `NCA_UNKNOWN_SUBCOMMAND` (`details: { command: "rules", subcommand, available }`). All failures are usage errors with exit code `2`.
+
+#### `nca rules list`
+
+```text
+nca rules list [--category <category>] [--severity <severity>]
+```
+
+Lists normalized rule metadata sorted by rule code using locale-independent comparison.
+
+- `--category <category>`: Case-insensitive filter normalized to lowercase. Empty values fail with `NCA_EMPTY_OPTION_VALUE` (`details.option: "--category"`). Categories not exposed by the shared core fail with `NCA_INVALID_OPTION_VALUE` (`details: { option: "--category", value, choices }`).
+- `--severity <severity>`: Filters by default severity. Accepted values are `error`, `warning`, `information`, `hint`, and aliases such as `warn` and `info`. `off`, `none`, and unknown values fail with `NCA_INVALID_OPTION_VALUE` (`details: { option: "--severity", value, choices }`).
+- Extra positional arguments fail with `NCA_UNEXPECTED_ARGUMENT`.
+
+Each rule object uses fixed field order: `code`, `defaultSeverity`, `category`, `nirqobaVersion`, `title`, `description`, `rationale`, `example`, `suggestion`. Missing or non-string optional fields normalize to `null`.
+
+JSON `data` fields: `subcommand` (`"list"`), `filters` (`{ category, severity }`, normalized or `null`), `totalRules`, `count`, `categories` (sorted unique lowercase category names), and `rules`.
+
+Text output prints a `Rules: <total> total, <count> shown` header with an optional filter suffix, followed by aligned `code`, default severity, category, and title rows. Zero matches print `No rules matched.` `--quiet` omits the header and zero-match message and emits nothing when no rules match.
+
+#### `nca rules show <code>`
+
+```text
+nca rules show <code>
+```
+
+Shows normalized metadata for one rule code. Missing or blank codes fail with `NCA_MISSING_ARGUMENT` (`details: { command: "rules", argument: "<code>" }`); extra arguments fail with `NCA_UNEXPECTED_ARGUMENT`. `--category` and `--severity` are rejected with `NCA_UNEXPECTED_OPTION` (`details: { option, command: "rules show" }`). Unknown rule codes fail with `NCA_UNKNOWN_RULE` (`details: { code }`).
+
+JSON `data` fields: `subcommand` (`"show"`) and `rule` (the same fixed-field metadata object used by `rules list`).
+
+Text output prints the rule code heading, labeled metadata fields, and a two-space-indented multi-line example when present. Missing optional fields are omitted. `--quiet` omits the code heading.
 
 ### `doctor`
 
