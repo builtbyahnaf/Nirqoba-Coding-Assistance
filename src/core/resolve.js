@@ -76,7 +76,12 @@ function resolveCorePath(options = {}) {
     if (!resolved) {
       throw new CoreError(`Shared analysis core was not found at the path supplied with --core-path: ${options.explicitPath}`, {
         code: 'NCA_CORE_NOT_FOUND',
-        details: { tried, envVar: CORE_ENV_VAR, packageNames: packageNames.slice() }
+        details: {
+          tried,
+          envVar: CORE_ENV_VAR,
+          packageNames: packageNames.slice(),
+          hint: 'Pass --core-path with a valid shared analysis core entry point if the requested path is wrong.'
+        }
       });
     }
     return { entryPath: resolved, source: 'option', tried };
@@ -89,7 +94,12 @@ function resolveCorePath(options = {}) {
     if (!resolved) {
       throw new CoreError(`${CORE_ENV_VAR} is set but does not point to a readable shared analysis core entry point: ${envValue}`, {
         code: 'NCA_CORE_NOT_FOUND',
-        details: { tried, envVar: CORE_ENV_VAR, packageNames: packageNames.slice() }
+        details: {
+          tried,
+          envVar: CORE_ENV_VAR,
+          packageNames: packageNames.slice(),
+          hint: `Update ${CORE_ENV_VAR} to point to a valid shared analysis core entry point, or unset it.`
+        }
       });
     }
     return { entryPath: resolved, source: 'env', tried };
